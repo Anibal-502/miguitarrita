@@ -13,6 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
     "@supabase/supabase-js": "^2.120.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
