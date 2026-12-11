@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { type DetectedNote, toPracticeEvents } from './core/detected'
 import { describeEvent } from './core/music'
+import type { Practice } from './core/types'
 import { PRACTICES } from './data/practices'
 import { type AnnouncePolicy, useAnnouncer } from './features/a11y/useAnnouncer'
 import { guitarSynth } from './features/audio/guitarSynth'
@@ -7,9 +9,12 @@ import { Fretboard } from './features/fretboard/Fretboard'
 import { Controls } from './features/practice/Controls'
 import { NowPanel } from './features/practice/NowPanel'
 import { usePracticePlayer } from './features/practice/usePracticePlayer'
+import { loadUserPractices, saveUserPractice } from './features/practice/userPractices'
 import { loadCompleted, type ProgressBackend, saveCompletion } from './features/progress/progressStore'
 import { StudyRoute } from './features/route/StudyRoute'
-import { DocumentUpload } from './features/upload/DocumentUpload'
+import { ReviewPanel } from './features/review/ReviewPanel'
+import { DocumentUpload, type PendingReview } from './features/upload/DocumentUpload'
+import { setDocumentStatus } from './features/analysis/analysisApi'
 import { Score } from './features/score/Score'
 import './App.css'
 
@@ -26,7 +31,12 @@ const percent = (speed: number) => `${Math.round(speed * 100)} por ciento`
 
 function App() {
   const [selectedId, setSelectedId] = useState(PRACTICES[0].id)
-  const practice = PRACTICES.find((p) => p.id === selectedId) ?? PRACTICES[0]
+  const [userPractices, setUserPractices] = useState<Practice[]>([])
+  const allPractices = [...PRACTICES, ...userPractices]
+  const practice = allPractices.find((p) => p.id === selectedId) ?? PRACTICES[0]
+  const [review, setReview] = useState<PendingReview | null>(null)
+  const [savingReview, setSavingReview] = useState(false)
+  const [reviewError, setReviewError] = useState<string>()
   const [completed, setCompleted] = useState<ReadonlySet<string>>(new Set())
   const [sync, setSync] = useState<SyncState>('loading')
   const [policy, setPolicy] = useState<AnnouncePolicy>('every')
@@ -40,6 +50,9 @@ function App() {
         setSync(backend)
       })
       .catch(() => setSync('error'))
+    loadUserPractices()
+      .then(setUserPractices)
+      .catch(() => setUserPractices([]))
   }, [])
 
   const handleComplete = useCallback(
@@ -117,8 +130,32 @@ function App() {
   function selectPractice(id: string) {
     transport.pause()
     setSelectedId(id)
-    const chosen = PRACTICES.find((p) => p.id === id)
+    const chosen = allPractices.find((p) => p.id === id)
     if (chosen) announce(`${chosen.title}. ${chosen.goal} Pulsa Espacio para empezar.`)
+  }
+
+  function openReview(pending: PendingReview) {
+    transport.pause()
+    setReviewError(undefined)
+    setReview(pending)
+  }
+
+  async function saveReview(title: string, notes: DetectedNote[]) {
+    if (!review) return
+    setSavingReview(true)
+    setReviewError(undefined)
+    try {
+      const saved = await saveUserPractice(title, toPracticeEvents(notes), review.documentId)
+      await setDocumentStatus(review.documentId, 'ready')
+      setUserPractices((previous) => [...previous, saved])
+      setSelectedId(saved.id)
+      setReview(null)
+      announce(`Práctica “${saved.title}” guardada en tu ruta. Pulsa Espacio para empezar.`)
+    } catch (error) {
+      setReviewError(error instanceof Error ? `No se pudo guardar: ${error.message}` : 'No se pudo guardar.')
+    } finally {
+      setSavingReview(false)
+    }
   }
 
   return (
@@ -136,6 +173,18 @@ function App() {
       <div className="layout">
 
         <main id="practica" className="practice" tabIndex={-1}>
+          {review && (
+            <ReviewPanel
+              key={`${review.documentId}-${review.page}`}
+              fileName={review.fileName}
+              page={review.page}
+              result={review.result}
+              saving={savingReview}
+              error={reviewError}
+              onSave={(title, notes) => void saveReview(title, notes)}
+              onCancel={() => setReview(null)}
+            />
+          )}
           <header className="practice-header">
             <p className="eyebrow">
               {practice.book} › {practice.unit}
@@ -164,8 +213,14 @@ function App() {
         </main>
 
         <div className="sidebar">
-          <StudyRoute practices={PRACTICES} selectedId={practice.id} completed={completed} onSelect={selectPractice} />
-          <DocumentUpload />
+          <StudyRoute
+            practices={PRACTICES}
+            userPractices={userPractices}
+            selectedId={practice.id}
+            completed={completed}
+            onSelect={selectPractice}
+          />
+          <DocumentUpload onAnalyzed={openReview} />
         </div>
       </div>
 
@@ -176,8 +231,8 @@ function App() {
       <footer className="app-footer">
         <p>{SYNC_TEXT[sync]}</p>
         <p>
-          Próximamente: análisis automático de las páginas que subas y verificación de la digitación con la cámara,
-          siempre con tu permiso y avisando cuando la detección sea aproximada.
+          Próximamente: verificación de la digitación con la cámara, siempre con tu permiso y avisando cuando la
+          detección sea aproximada.
         </p>
       </footer>
     </>
