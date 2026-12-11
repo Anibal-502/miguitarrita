@@ -16,7 +16,7 @@ const instructionText = $("instructionText");
 const announcement = $("announcement");
 const progressBar = $("practiceProgress");
 let notes = fallbackNotes;
-let currentIndex = loadSavedIndex();
+let currentIndex = Math.min(loadSavedIndex(), fallbackNotes.length - 1);
 let playing = false;
 let playbackTimer = null;
 let audioContext = null;
@@ -25,7 +25,7 @@ let cameraStream = null;
 function loadSavedIndex() {
   try {
     const saved = Number(localStorage.getItem(STORAGE_KEY));
-    return Number.isInteger(saved) && saved >= 0 ? Math.min(saved, fallbackNotes.length - 1) : 0;
+    return Number.isInteger(saved) && saved >= 0 ? saved : 0;
   } catch {
     return 0;
   }
@@ -58,18 +58,33 @@ function saveProgress() {
 
 function renderSequence() {
   const list = $("noteSequence");
-  list.replaceChildren();
+  if (list.children.length !== notes.length) {
+    list.replaceChildren();
+    notes.forEach((note, index) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      const number = document.createElement("span");
+      const details = document.createElement("span");
+      const name = document.createElement("strong");
+      const fret = document.createElement("small");
+      button.type = "button";
+      button.className = "note-step";
+      number.className = "note-index";
+      details.append(name, fret);
+      button.append(number, details);
+      button.addEventListener("click", () => selectNote(index));
+      item.append(button);
+      list.append(item);
+    });
+  }
   notes.forEach((note, index) => {
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "note-step";
+    const button = list.children[index].querySelector("button");
     button.setAttribute("aria-label", "Ir a nota " + (index + 1) + ": " + note.note_name + note.octave + ", cuerda " + note.string_number + ", traste " + note.fret + ", " + note.finger_label);
     if (index === currentIndex) button.setAttribute("aria-current", "step");
-    button.innerHTML = '<span class="note-index">' + (index + 1) + '</span><span><strong>' + note.note_name + note.octave + '</strong><small>Traste ' + note.fret + '</small></span>';
-    button.addEventListener("click", () => selectNote(index));
-    item.append(button);
-    list.append(item);
+    else button.removeAttribute("aria-current");
+    button.querySelector(".note-index").textContent = String(index + 1);
+    button.querySelector("strong").textContent = note.note_name + note.octave;
+    button.querySelector("small").textContent = "Traste " + note.fret;
   });
 }
 
@@ -117,14 +132,19 @@ function render() {
   progressBar.setAttribute("aria-valuemax", String(notes.length));
   progressBar.setAttribute("aria-valuenow", String(currentIndex + 1));
   progressBar.firstElementChild.style.width = ((currentIndex + 1) / notes.length * 100) + "%";
-  const markerX = 125 + Math.max(0, Math.min(note.fret, 5)) * 101;
+  const markerX = note.fret === 0 ? 65 : 125 + (Math.min(note.fret, 6) - 1) * 101;
+  const stringY = [55, 87, 119, 151, 183, 205][note.string_number - 1] || 55;
   $("fretMarker").setAttribute("cx", String(markerX));
-  $("fretMarker").setAttribute("cy", String(55 + (note.string_number - 1) * 30));
+  $("fretMarker").setAttribute("cy", String(stringY));
   $("fretFinger").setAttribute("x", String(markerX));
-  $("fretFinger").setAttribute("y", String(60 + (note.string_number - 1) * 30));
+  $("fretFinger").setAttribute("y", String(stringY + 5));
   $("fretFinger").textContent = note.finger === 0 ? "0" : String(note.finger);
   $("fretboardDesc").textContent = "Nota " + note.note_name + note.octave + ", cuerda " + note.string_number + ", traste " + note.fret + ", " + note.finger_label + ".";
-  renderSequence(); renderStaff(); updatePlayerButton(); saveProgress();
+  renderSequence(); renderStaff(); updatePlayerButton(); updateTempo(); saveProgress();
+}
+
+function updateTempo() {
+  $("tempoValue").textContent = String(Math.round(60 * Number($("speedSelect").value)));
 }
 
 function updatePlayerButton() {
@@ -207,7 +227,7 @@ async function loadPracticeFromSupabase() {
     const rows = await response.json();
     if (!Array.isArray(rows) || rows.length === 0) throw new Error("La práctica no está publicada.");
     notes = rows.map((row) => ({ ...row, octave: Number(row.octave), frequency_hz: Number(row.frequency_hz), string_number: Number(row.string_number), fret: Number(row.fret), finger: Number(row.finger) }));
-    currentIndex = Math.min(currentIndex, notes.length - 1);
+    currentIndex = Math.min(loadSavedIndex(), notes.length - 1);
     $("connectionStatus").textContent = "Práctica cargada desde Supabase";
     $("connectionDot").classList.remove("offline");
     render();
@@ -227,10 +247,11 @@ $("playPause").addEventListener("click", togglePlayback);
 $("repeatPractice").addEventListener("click", () => { stopPlayback(); currentIndex = 0; playing = true; updatePlayerButton(); playCurrentNote(); });
 $("previousNote").addEventListener("click", () => selectNote(currentIndex - 1));
 $("nextNote").addEventListener("click", () => selectNote(currentIndex + 1));
-$("speedSelect").addEventListener("change", (event) => { $("feedbackStatus").textContent = "Velocidad " + event.target.value + " veces."; });
+$("speedSelect").addEventListener("change", (event) => { updateTempo(); $("feedbackStatus").textContent = "Velocidad " + event.target.value + " veces."; });
 $("speakInstruction").addEventListener("click", speakInstruction);
 $("helpButton").addEventListener("click", speakInstruction);
 $("gotIt").addEventListener("click", () => {
+  if (playing) stopPlayback();
   if (currentIndex < notes.length - 1) {
     showFeedback("¡Qué bien! La demo no comprueba la digitación; usa esta guía para preparar la siguiente nota.");
     currentIndex += 1; render(); announceCurrent();
@@ -238,7 +259,7 @@ $("gotIt").addEventListener("click", () => {
 });
 $("needHelp").addEventListener("click", () => {
   const note = currentNote();
-  const hint = note.fret === 0 ? "Deja la cuerda 1 libre y tócala suavemente. No necesitas presionar ningún traste." : "Coloca la yema del dedo " + note.finger + " justo detrás del traste " + note.fret + " de la cuerda 1. Presiona sin tocar las cuerdas vecinas.";
+  const hint = note.fret === 0 ? "Deja la cuerda " + note.string_number + " libre y tócala suavemente. No necesitas presionar ningún traste." : "Coloca la yema del dedo " + note.finger + " justo detrás del traste " + note.fret + " de la cuerda " + note.string_number + ". Presiona sin tocar las cuerdas vecinas.";
   showFeedback(hint);
 });
 $("materialInput").addEventListener("change", (event) => {
@@ -276,6 +297,10 @@ $("cameraToggle").addEventListener("click", async () => {
 
 window.addEventListener("pagehide", () => {
   if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+  cameraStream = null;
+  $("cameraPreview").srcObject = null;
+  $("cameraPreview").hidden = true;
+  $("cameraToggle").textContent = "Activar cámara";
   if (window.speechSynthesis) window.speechSynthesis.cancel();
 });
 

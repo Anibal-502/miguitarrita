@@ -26,7 +26,7 @@ Después abre `http://localhost:4173`. Servirla desde localhost permite que el n
 
 La secuencia pública de la práctica se lee de `public.practice_notes` en el proyecto MiGui. La tabla tiene RLS habilitado y solo concede lectura a los roles `anon` y `authenticated`; no contiene datos personales. La app usa la publishable key, que es apta para el cliente cuando la tabla está protegida por RLS. Nunca pongas una `service_role` o secret key en el navegador.
 
-El esquema y la semilla están en `supabase/migrations/20261211000051_create_migui_practice_notes.sql`, con el identificador de migración registrado por el proyecto. La extracción de partituras, la cámara con visión por computadora, la comprobación acústica y la sincronización de progreso entre dispositivos aún no están implementadas.
+El esquema, la semilla y el endurecimiento de permisos están en las migraciones `supabase/migrations/20261211000051_create_migui_practice_notes.sql` y `supabase/migrations/20261211001515_lock_practice_notes_read_only.sql`, con los identificadores registrados por el proyecto. La extracción de partituras, la cámara con visión por computadora, la comprobación acústica y la sincronización de progreso entre dispositivos aún no están implementadas.
 
 ## Alcance
 
