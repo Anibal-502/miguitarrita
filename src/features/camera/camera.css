@@ -1,0 +1,93 @@
+.camera {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.camera-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.camera h2 {
+  font-size: 1.15rem;
+}
+
+.camera-beta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(242, 165, 65, 0.18);
+  color: var(--accent);
+  vertical-align: middle;
+}
+
+.camera-live {
+  font-weight: 700;
+  color: #ff8a7a;
+}
+
+.camera-intro {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.camera-stage {
+  position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #000;
+  max-width: 900px;
+}
+
+.camera-stage.is-hidden {
+  display: none;
+}
+
+.camera-stage video,
+.camera-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.camera-stage canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.camera-stage canvas.is-calibrating {
+  cursor: crosshair;
+}
+
+.camera-step,
+.camera-feedback,
+.camera-error {
+  margin: 0;
+  font-weight: 600;
+}
+
+.camera-feedback {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.6rem;
+  background: rgba(242, 165, 65, 0.15);
+  border: 2px solid var(--accent);
+}
+
+.camera-feedback.is-ok {
+  background: rgba(143, 209, 143, 0.15);
+  border-color: #8fd18f;
+}
+
+.camera-error {
+  color: #ff9b8a;
+}
