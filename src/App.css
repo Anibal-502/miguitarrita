@@ -1,0 +1,352 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: #1a1208;
+  font-weight: 700;
+  border-radius: 0.4rem;
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.app-header {
+  padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 0.5rem;
+}
+
+.app-header h1 {
+  font-size: 2rem;
+  color: var(--accent);
+}
+
+.app-header p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  grid-template-areas: 'side main';
+  gap: 1.5rem;
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'main'
+      'side';
+  }
+}
+
+/* Columna lateral */
+.sidebar {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+  grid-area: side;
+}
+
+/* Ruta de estudio */
+.route {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1.1rem;
+}
+
+.route h2 {
+  font-size: 1.1rem;
+}
+
+.route-path {
+  margin: 0.3rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.route-progress {
+  margin: 0.75rem 0 0.3rem;
+  font-weight: 600;
+}
+
+.route progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.route-subtitle {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+.route-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.route-item {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.6rem;
+  border: 2px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.route-item.is-selected {
+  border-color: var(--accent);
+  background: rgba(242, 165, 65, 0.1);
+}
+
+.route-number {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.route-name {
+  font-weight: 700;
+}
+
+.route-state {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.route-state.is-done {
+  color: #8fd18f;
+}
+
+/* Práctica */
+.practice {
+  grid-area: main;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.practice:focus {
+  outline: none;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.practice-header h2 {
+  font-size: 1.6rem;
+  margin-top: 0.15rem;
+}
+
+.practice-header p:last-child {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+}
+
+.now {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'status status'
+    'note details'
+    'next next';
+  align-items: center;
+  column-gap: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+.now-status {
+  grid-area: status;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.now-note {
+  grid-area: note;
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 3.5rem);
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.now-details {
+  grid-area: details;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.now-details dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.now-details dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.now-next {
+  grid-area: next;
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+}
+
+.now-next strong {
+  color: var(--text);
+}
+
+/* Controles */
+.controls {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.btn {
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.6rem;
+  border: 2px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: 600 1rem var(--sans);
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--text-muted);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1208;
+  min-width: 10rem;
+}
+
+.btn-primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.controls-settings {
+  gap: 1rem 2rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.95rem;
+}
+
+.field input[type='range'] {
+  width: 14rem;
+  accent-color: var(--accent);
+}
+
+.field select {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+}
+
+.controls-help {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+kbd {
+  font: 600 0.8rem var(--mono);
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.source {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.app-footer {
+  padding: 0 clamp(1rem, 4vw, 2.5rem) 2rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.app-footer p {
+  margin: 0.25rem 0;
+}
