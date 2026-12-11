@@ -100,3 +100,15 @@ export function describeEvent(event: NoteEvent): string {
   const position = positionText(event)
   return `${noteName(event.pitch)}. ${position[0].toUpperCase()}${position.slice(1)}.`
 }
+
+/** Frase corta para anunciar mientras se practica: "Do. Cuerda 5, traste 3, dedo 3." */
+export function shortDescribeEvent(event: NoteEvent): string {
+  if (event.fret === 0) return `${noteName(event.pitch)}. Cuerda ${event.string} al aire.`
+  return `${noteName(event.pitch)}. Cuerda ${event.string}, traste ${event.fret}, dedo ${event.finger}.`
+}
+
+/** Segundos aproximados que tarda un lector de pantalla en leer un texto (unas 3,2 palabras por segundo). */
+export function estimatedSpeechSeconds(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length
+  return 0.4 + words / 3.2
+}
