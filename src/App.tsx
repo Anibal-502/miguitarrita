@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { type DetectedNote, toPracticeEvents } from './core/detected'
 import { describeEvent } from './core/music'
+import { eventSeconds } from './core/schedule'
 import type { Practice } from './core/types'
 import { PRACTICES } from './data/practices'
 import { type AnnouncePolicy, useAnnouncer } from './features/a11y/useAnnouncer'
@@ -194,7 +195,13 @@ function App() {
           </header>
 
           <NowPanel current={current} next={next} total={events.length} status={status} />
-          <Fretboard current={current} next={next} pulseKey={status === 'idle' ? -1 : index} />
+          <Fretboard
+            current={current}
+            next={next}
+            pulseKey={status === 'idle' ? -1 : index}
+            playing={status === 'playing'}
+            noteSeconds={eventSeconds(current, practice.tempo, speed)}
+          />
           <Score events={events} currentIndex={index} onSelect={(i) => run(() => transport.goTo(i), noteMessage)} />
           <Controls
             status={status}
