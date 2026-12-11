@@ -22,7 +22,7 @@ function writeLocal(ids: string[]): void {
 }
 
 /** Cada visitante recibe una sesión anónima de Supabase Auth; RLS le deja ver solo su progreso. */
-async function ensureSession(): Promise<void> {
+export async function ensureSession(): Promise<void> {
   if (!supabase) throw new Error('Supabase no está configurado')
   const { data } = await supabase.auth.getSession()
   if (data.session) return
