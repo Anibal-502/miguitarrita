@@ -350,3 +350,20 @@ kbd {
 .app-footer p {
   margin: 0.25rem 0;
 }
+
+/* Pantallas táctiles (TalkBack): objetivos más grandes y fáciles de encontrar. */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 3rem;
+    font-size: 1.05rem;
+  }
+
+  .controls-row {
+    gap: 0.75rem;
+  }
+
+  .field input[type='range'] {
+    width: 100%;
+    min-height: 2.5rem;
+  }
+}
