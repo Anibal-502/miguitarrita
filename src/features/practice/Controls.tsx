@@ -57,7 +57,7 @@ export function Controls(props: ControlsProps) {
         </label>
 
         <label className="field">
-          <span>Anunciar notas</span>
+          <span>Cómo escuchar la práctica</span>
           <select value={props.policy} onChange={(e) => props.onPolicy(e.target.value as AnnouncePolicy)}>
             {(Object.keys(POLICY_LABELS) as AnnouncePolicy[]).map((key) => (
               <option key={key} value={key}>

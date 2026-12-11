@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type DetectedNote, toPracticeEvents } from './core/detected'
-import { describeEvent } from './core/music'
+import { describeEvent, shortDescribeEvent } from './core/music'
 import { eventSeconds } from './core/schedule'
-import type { Practice } from './core/types'
+import type { Practice, TimedEvent } from './core/types'
 import { PRACTICES } from './data/practices'
 import { type AnnouncePolicy, useAnnouncer } from './features/a11y/useAnnouncer'
 import { guitarSynth } from './features/audio/guitarSynth'
@@ -41,9 +41,9 @@ function App() {
   const [reviewError, setReviewError] = useState<string>()
   const [completed, setCompleted] = useState<ReadonlySet<string>>(new Set())
   const [sync, setSync] = useState<SyncState>('loading')
-  const [policy, setPolicy] = useState<AnnouncePolicy>('every')
+  const [policy, setPolicy] = useState<AnnouncePolicy>('guided')
   const [voice, setVoice] = useState(false)
-  const { message, announce } = useAnnouncer(voice)
+  const { message, announce, announceAndWait } = useAnnouncer(voice)
 
   useEffect(() => {
     loadCompleted()
@@ -68,19 +68,26 @@ function App() {
     [announce, practice.id],
   )
 
-  const { transport } = usePracticePlayer(practice, handleComplete)
+  // Modo guiado: la voz dice la nota y solo después suena, para que no se encimen.
+  const leadIn = useCallback(
+    (event: TimedEvent) => (policy === 'guided' ? announceAndWait(shortDescribeEvent(event)) : undefined),
+    [announceAndWait, policy],
+  )
+
+  const { transport } = usePracticePlayer(practice, handleComplete, leadIn)
   const { current, next, status, index, speed, events } = transport
 
   // Mientras suena, cada nota nueva se anuncia si la política lo pide.
   useEffect(() => {
-    if (status === 'playing' && policy === 'every') announce(describeEvent(current))
+    if (status === 'playing' && policy === 'every') announce(shortDescribeEvent(current))
   }, [announce, current, index, policy, status])
 
   const run = useCallback(
     (action: () => void, message?: () => string) => {
       guitarSynth.unlock()
       action()
-      if (message) announce(message())
+      const text = message?.()
+      if (text) announce(text)
     },
     [announce],
   )
@@ -92,7 +99,7 @@ function App() {
       () => transport.toggle(),
       () =>
         transport.status === 'playing'
-          ? policy === 'every'
+          ? policy === 'every' || policy === 'guided'
             ? ''
             : `Reproduciendo a ${percent(transport.speed)}.`
           : `En pausa. ${policy === 'off' ? '' : describeEvent(transport.current)}`,
