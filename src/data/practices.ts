@@ -10,7 +10,7 @@ function at(string: StringNumber, fret: number, beats = 1): NoteEvent {
 }
 
 const BOOK = 'Libro 1'
-const UNIT = 'Unidad 1 · Primeros sonidos'
+const UNIT = 'Unidad 1 · Primeras melodías'
 const SOURCE = 'Práctica de muestra creada para el prototipo (no proviene del libro).'
 
 export const PRACTICES: Practice[] = [
@@ -53,6 +53,37 @@ export const PRACTICES: Practice[] = [
     events: [
       at(5, 3), at(5, 3), at(3, 0), at(3, 0), at(3, 2), at(3, 2), at(3, 0, 2),
       at(4, 3), at(4, 3), at(4, 2), at(4, 2), at(4, 0), at(4, 0), at(5, 3, 2),
+    ],
+  },
+  {
+    id: 'l1-u1-p4',
+    book: BOOK,
+    unit: UNIT,
+    title: 'Lightly Row',
+    goal: 'Saltar entre la tercera y la cuarta cuerda manteniendo el pulso.',
+    tempo: 84,
+    source: 'Canción tradicional alemana (dominio público), arreglo propio en primera posición.',
+    events: [
+      at(3, 0), at(4, 2), at(4, 2, 2), at(4, 3), at(4, 0), at(4, 0, 2),
+      at(5, 3), at(4, 0), at(4, 2), at(4, 3), at(3, 0), at(3, 0), at(3, 0, 2),
+      at(3, 0), at(4, 2), at(4, 2, 2), at(4, 3), at(4, 0), at(4, 0, 2),
+      at(5, 3), at(4, 2), at(3, 0), at(3, 0), at(5, 3, 4),
+    ],
+  },
+  {
+    id: 'l1-u1-p5',
+    book: BOOK,
+    unit: UNIT,
+    title: 'Canción del viento',
+    goal: 'Llegar al Do agudo de la segunda cuerda y volver con notas repetidas.',
+    tempo: 88,
+    source: 'Canción tradicional alemana (dominio público), arreglo propio en primera posición.',
+    events: [
+      at(5, 3), at(4, 0), at(4, 2), at(4, 3), at(3, 0), at(3, 0), at(3, 0, 2),
+      at(3, 2), at(4, 3), at(2, 1), at(3, 2), at(3, 0, 2),
+      at(3, 2), at(4, 3), at(2, 1), at(3, 2), at(3, 0, 2),
+      at(4, 3), at(4, 3), at(4, 3), at(4, 3), at(4, 2), at(4, 2), at(4, 2), at(4, 2),
+      at(4, 0), at(4, 0), at(4, 0), at(4, 0), at(5, 3, 4),
     ],
   },
 ]
