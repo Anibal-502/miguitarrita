@@ -48,6 +48,20 @@
   max-width: 900px;
 }
 
+.camera-stage {
+  outline: 6px solid transparent;
+  outline-offset: -6px;
+  transition: outline-color 200ms;
+}
+
+.camera-stage.is-ok {
+  outline-color: #3ecf5a;
+}
+
+.camera-stage.is-wrong {
+  outline-color: #f2a541;
+}
+
 .camera-stage.is-hidden {
   display: none;
 }
