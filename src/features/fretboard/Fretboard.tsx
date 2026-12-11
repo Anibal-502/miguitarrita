@@ -3,7 +3,7 @@ import type { NoteEvent, StringNumber } from '../../core/types'
 import './fretboard.css'
 
 const FRETS = 5
-const NUT_X = 110
+const NUT_X = 160
 const END_X = 900
 const TOP_Y = 48
 const STRING_GAP = 38

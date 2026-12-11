@@ -34,7 +34,7 @@ export function Score({ events, currentIndex, onSelect }: ScoreProps) {
             >
               <span className="score-name">{shortNoteName(event.pitch)}</span>
               <span className="score-tab" aria-hidden="true">
-                C{event.string} · T{event.fret}
+                C{event.string}·T{event.fret}
               </span>
               <span className="score-beats" aria-hidden="true">
                 {'♩'.repeat(Math.max(1, Math.round(event.beats)))}

@@ -50,7 +50,8 @@
 }
 
 .score-tab {
-  font: 600 0.8rem var(--mono);
+  font: 600 0.75rem var(--mono);
+  white-space: nowrap;
 }
 
 .score-beats {
