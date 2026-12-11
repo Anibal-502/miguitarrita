@@ -26,18 +26,21 @@ Estados: ✅ hecho · 🟡 en curso · ⬜ pendiente
 | ✅ Anuncios para lector de pantalla y voz guía, con política configurable | Claude | `src/features/a11y/` |
 | ✅ Progreso en Supabase (Auth anónima + Database con RLS) | Claude | `src/features/progress/`, `supabase/migrations/0001_*` |
 | ✅ Carga privada del material a Storage | Claude | `src/features/upload/`, `supabase/migrations/0002_*` |
+| ✅ Proyecto de Supabase creado y prototipo estático (guardado en la rama `codex/prototipo-estatico`) | Codex | — |
+| ✅ README con el uso de Supabase | Claude | `README.md` |
 
 ## Ahora
 
 | Tarea | Quién | Archivos | Estado |
 | --- | --- | --- | --- |
-| Subir commits, correr `0001` y `0002` en el SQL Editor, activar *anonymous sign-ins* | Tú | — | ⬜ |
-| Deploy en Vercel con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` | Tú | — | ⬜ |
+| Subir commits y activar *anonymous sign-ins* | Tú | — | ⬜ |
+| Aplicar las migraciones `0001` y `0002` en el proyecto de Supabase | Codex | `supabase/migrations/` | ⬜ |
+| Pasar la vista previa de cámara a la app React, con permiso explícito y aviso de que aún no verifica | Codex | `src/features/camera/` | ⬜ |
+| Deploy en Vercel (no necesita variables de entorno) | Tú | — | ⬜ |
 | Submit en supabase.com/builderday (antes de las 6:45) | Tú | — | ⬜ |
 | Edge Function `analyze-page`: recibe la imagen de una página y devuelve las notas detectadas (`NoteEvent` + `confidence`) usando un modelo con visión. Nunca marcar como segura una lectura dudosa | Codex | `supabase/functions/analyze-page/` | ⬜ (requiere API key) |
 | Pantalla de revisión: tabla editable de notas detectadas, resalta las dudosas y guarda como práctica | Claude | `src/features/review/` | ⬜ |
 | Convertir páginas del PDF en imágenes en el navegador (pdf.js) para enviarlas a `analyze-page` | Codex | `src/features/upload/pdfPages.ts` | ⬜ |
-| README con el propósito, cómo correrlo y capturas | Codex | `README.md` | ⬜ |
 | Repaso de accesibilidad con TalkBack y teclado; ajustes de celular | Claude | `src/**/*.css`, componentes | ⬜ |
 
 ## Después del evento
