@@ -29,7 +29,13 @@ const STABLE_MS = 500
  * Verificación de la digitación con la cámara (beta). La persona decide cuándo
  * se enciende y se apaga; la imagen se procesa solo en su navegador.
  */
-export function CameraCoach({ expected }: { expected: NoteEvent }) {
+interface CameraCoachProps {
+  expected: NoteEvent
+  /** Se llama cuando el aviso se mantiene estable; los anuncios los hace la app con su política. */
+  onFeedback?: (text: string, ok: boolean, pauseOnMismatch: boolean) => void
+}
+
+export function CameraCoach({ expected, onFeedback }: CameraCoachProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -40,6 +46,7 @@ export function CameraCoach({ expected }: { expected: NoteEvent }) {
   const expectedRef = useRef(expected)
   const pendingRef = useRef({ text: '', since: 0 })
   const pointsRef = useRef<Point[]>([])
+  const lastPublishedRef = useRef('')
 
   const [phase, setPhase] = useState<Phase>('off')
   const [points, setPointsState] = useState<Point[]>([])
@@ -51,6 +58,14 @@ export function CameraCoach({ expected }: { expected: NoteEvent }) {
   const [trackerReady, setTrackerReady] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(null)
+  const [pauseOnMismatch, setPauseOnMismatch] = useState(true)
+  const onFeedbackRef = useRef(onFeedback)
+  const pauseRef = useRef(pauseOnMismatch)
+
+  useEffect(() => {
+    onFeedbackRef.current = onFeedback
+    pauseRef.current = pauseOnMismatch
+  }, [onFeedback, pauseOnMismatch])
 
   useEffect(() => {
     expectedRef.current = expected
@@ -62,6 +77,7 @@ export function CameraCoach({ expected }: { expected: NoteEvent }) {
     streamRef.current = null
     if (videoRef.current) videoRef.current.srcObject = null
     setFeedback(null)
+    lastPublishedRef.current = ''
     setPhase('off')
   }
 
@@ -130,8 +146,10 @@ export function CameraCoach({ expected }: { expected: NoteEvent }) {
       pendingRef.current = { text, since: now }
       return
     }
-    if (now - pending.since >= STABLE_MS) {
-      setFeedback((previous) => (previous?.text === text ? previous : { text, ok }))
+    if (now - pending.since >= STABLE_MS && lastPublishedRef.current !== text) {
+      lastPublishedRef.current = text
+      setFeedback({ text, ok })
+      onFeedbackRef.current?.(text, ok, pauseRef.current)
     }
   }
 
@@ -282,6 +300,11 @@ export function CameraCoach({ expected }: { expected: NoteEvent }) {
         )}
       </div>
 
+      <label className="field field-check">
+        <input type="checkbox" checked={pauseOnMismatch} onChange={(e) => setPauseOnMismatch(e.target.checked)} />
+        <span>Pausar la práctica si la posición no coincide</span>
+      </label>
+
       {error && (
         <p className="camera-error" role="alert">
           {error}
@@ -305,7 +328,7 @@ export function CameraCoach({ expected }: { expected: NoteEvent }) {
       )}
       {phase === 'tracking' && !trackerReady && !error && <p className="camera-step">Cargando el detector de manos…</p>}
       {phase === 'tracking' && trackerReady && (
-        <p className={feedback?.ok ? 'camera-feedback is-ok' : 'camera-feedback'} aria-live="polite">
+        <p className={feedback?.ok ? 'camera-feedback is-ok' : 'camera-feedback'}>
           {feedback?.text ?? 'Coloca la mano en el mástil para empezar.'}
         </p>
       )}
