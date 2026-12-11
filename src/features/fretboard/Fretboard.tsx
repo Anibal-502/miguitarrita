@@ -71,17 +71,17 @@ export function Fretboard({ current, next, pulseKey, playing, noteSeconds }: Fre
       <svg viewBox="0 0 960 300" role="img" aria-label={label}>
         <defs>
           <linearGradient id="fb-wood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#5a3522" />
-            <stop offset="0.5" stopColor="#40241a" />
-            <stop offset="1" stopColor="#2c1811" />
+            <stop offset="0" stopColor="#e8dbc2" />
+            <stop offset="0.5" stopColor="#ddc9a7" />
+            <stop offset="1" stopColor="#d4bd98" />
           </linearGradient>
           <pattern id="fb-grain" width="160" height="12" patternUnits="userSpaceOnUse">
             <path d="M0 3 C40 1 80 6 160 3 M0 9 C50 11 110 7 160 9" stroke="#000" strokeOpacity="0.16" fill="none" />
           </pattern>
           <linearGradient id="fb-fret" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#7d7a74" />
-            <stop offset="0.45" stopColor="#f2f0eb" />
-            <stop offset="1" stopColor="#8a867f" />
+            <stop offset="0" stopColor="#899294" />
+            <stop offset="0.45" stopColor="#fffdf7" />
+            <stop offset="1" stopColor="#879194" />
           </linearGradient>
           <linearGradient id="fb-nut" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#d8ccb0" />
@@ -94,20 +94,20 @@ export function Fretboard({ current, next, pulseKey, playing, noteSeconds }: Fre
             <stop offset="1" stopColor="#a9b6bd" />
           </radialGradient>
           <radialGradient id="fb-dot" cx="0.35" cy="0.3" r="0.75">
-            <stop offset="0" stopColor="#ffe2a8" />
-            <stop offset="0.55" stopColor="#f2a541" />
-            <stop offset="1" stopColor="#c46f0c" />
+            <stop offset="0" stopColor="#8ca5b0" />
+            <stop offset="0.55" stopColor="#426f86" />
+            <stop offset="1" stopColor="#294e64" />
           </radialGradient>
           <linearGradient id="fb-space" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f2a541" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#f2a541" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#f2a541" stopOpacity="0" />
+            <stop offset="0" stopColor="#b65e43" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#b65e43" stopOpacity="0.2" />
+            <stop offset="1" stopColor="#b65e43" stopOpacity="0" />
           </linearGradient>
           <filter id="fb-glow" x="-1" y="-1" width="3" height="3">
             <feGaussianBlur stdDeviation="7" />
           </filter>
           <filter id="fb-shadow" x="-0.05" y="-0.2" width="1.1" height="1.5">
-            <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#000" floodOpacity="0.55" />
+            <feDropShadow dx="0" dy="6" stdDeviation="7" floodColor="#263640" floodOpacity="0.24" />
           </filter>
         </defs>
 
@@ -170,7 +170,7 @@ export function Fretboard({ current, next, pulseKey, playing, noteSeconds }: Fre
                 x2={END_X + 20}
                 y1={stringY(string)}
                 y2={stringY(string)}
-                stroke={string >= 4 ? '#d2ad72' : '#e9e7e2'}
+                stroke={string >= 4 ? '#8f7252' : '#68747b'}
                 strokeWidth={1.2 + (string - 1) * 0.5}
               />
             </g>
@@ -228,3 +228,4 @@ export function Fretboard({ current, next, pulseKey, playing, noteSeconds }: Fre
     </figure>
   )
 }
+
