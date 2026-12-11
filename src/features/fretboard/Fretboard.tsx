@@ -236,12 +236,19 @@ export function Fretboard({ current, upcoming, pulseKey, noteSeconds }: Fretboar
           )
         })}
 
-        {/* Las dos notas que vienen: un círculo con su número de traste. La más lejana, más tenue. */}
-        {ahead
+        {/*
+          Círculos con el número de traste: el de la nota que suena (bajo la bola) y los de las dos
+          que vienen. El de la nota actual se queda mientras la bola lo presiona y se va cuando salta.
+        */}
+        {[current, ...ahead]
           .map((event, order) => ({ event, order, p: notePoint(event) }))
           .reverse()
           .map(({ event, order, p }) => (
-            <g key={event.index} className={`fb-target${order === 0 ? ' is-next' : ' is-later'}`} transform={`translate(${p.x} ${p.y})`}>
+            <g
+              key={event.index}
+              className={`fb-target${order === 0 ? ' is-current' : order === 1 ? ' is-next' : ' is-later'}`}
+              transform={`translate(${p.x} ${p.y})`}
+            >
               <g className="fb-target-in">
                 <circle r={p.radius} />
                 <text y={p.radius * 0.36} style={{ fontSize: p.radius * 1.05 }}>
@@ -262,7 +269,7 @@ export function Fretboard({ current, upcoming, pulseKey, noteSeconds }: Fretboar
           ry={point.radius * 0.32}
         />
         <g ref={ballRef} className="fb-ball" style={ballStyle}>
-          <circle r={point.radius * 0.92} fill="url(#fb-ball)" />
+          <circle r={point.radius * 0.8} fill="url(#fb-ball)" />
           <ellipse
             className="fb-ball-shine"
             cx={-point.radius * 0.28}

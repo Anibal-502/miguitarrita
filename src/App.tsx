@@ -34,8 +34,10 @@ const SYNC_TEXT: Record<SyncState, string> = {
 
 type View = 'inicio' | 'practica'
 const PRACTICE_HASH = '#practica'
+/** Anclas que viven dentro de la práctica: no deben devolver a la portada. */
+const PRACTICE_HASHES = [PRACTICE_HASH, '#opciones']
 const viewFromHash = (): View =>
-  typeof window !== 'undefined' && window.location.hash === PRACTICE_HASH ? 'practica' : 'inicio'
+  typeof window !== 'undefined' && PRACTICE_HASHES.includes(window.location.hash) ? 'practica' : 'inicio'
 
 const percent = (speed: number) => `${Math.round(speed * 100)} por ciento`
 function App() {

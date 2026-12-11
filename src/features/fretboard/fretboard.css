@@ -117,6 +117,11 @@
   opacity: 0.45;
 }
 
+/* La nota que suena: el círculo queda bajo la bola, con borde marcado, hasta que la bola salta. */
+.fb-target.is-current circle {
+  stroke-width: 3;
+}
+
 .fb-target-in {
   transform-box: fill-box;
   transform-origin: center;
