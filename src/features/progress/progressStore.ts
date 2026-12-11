@@ -21,13 +21,26 @@ function writeLocal(ids: string[]): void {
   }
 }
 
-/** Cada visitante recibe una sesión anónima de Supabase Auth; RLS le deja ver solo su progreso. */
-export async function ensureSession(): Promise<void> {
-  if (!supabase) throw new Error('Supabase no está configurado')
-  const { data } = await supabase.auth.getSession()
-  if (data.session) return
-  const { error } = await supabase.auth.signInAnonymously()
-  if (error) throw error
+let pendingSession: Promise<void> | null = null
+
+/**
+ * Cada visitante recibe una sesión anónima de Supabase Auth; RLS le deja ver solo
+ * sus datos. Las llamadas simultáneas comparten la misma promesa para no crear
+ * varias cuentas anónimas al cargar la página.
+ */
+export function ensureSession(): Promise<void> {
+  const client = supabase
+  if (!client) return Promise.reject(new Error('Supabase no está configurado'))
+  pendingSession ??= (async () => {
+    const { data } = await client.auth.getSession()
+    if (data.session) return
+    const { error } = await client.auth.signInAnonymously()
+    if (error) throw error
+  })().catch((error: unknown) => {
+    pendingSession = null
+    throw error
+  })
+  return pendingSession
 }
 
 /** Prácticas completadas por esta persona. */
