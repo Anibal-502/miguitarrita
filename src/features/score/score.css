@@ -1,0 +1,59 @@
+.score {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0.25rem 0.75rem;
+  overflow-x: auto;
+  scroll-padding-inline: 2rem;
+}
+
+.score-item {
+  flex-basis: 4.25rem;
+  min-width: 4.25rem;
+}
+
+.score-note {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.6rem 0.4rem;
+  border: 2px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.score-note.is-done {
+  opacity: 0.55;
+}
+
+.score-note.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1a1208;
+  transform: translateY(-3px);
+}
+
+.score-note:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.score-name {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.score-tab {
+  font: 600 0.8rem var(--mono);
+}
+
+.score-beats {
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
