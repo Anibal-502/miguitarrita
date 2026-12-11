@@ -367,3 +367,31 @@ kbd {
     min-height: 2.5rem;
   }
 }
+
+.track-mode {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+}
+
+.track-mode legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+
+.track-mode label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.track-mode input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}

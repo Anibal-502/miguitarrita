@@ -21,6 +21,7 @@ import { Score } from './features/score/Score'
 import './App.css'
 
 type SyncState = ProgressBackend | 'loading' | 'error'
+type TrackMode = 'practice' | 'concert'
 
 const SYNC_TEXT: Record<SyncState, string> = {
   loading: 'Conectando con Supabase…',
@@ -68,9 +69,20 @@ function App() {
     [announce, practice.id],
   )
 
-  // Modo guiado: la voz dice la nota y solo después suena, para que no se encimen.
+  // Antes de cada nota: en modo guiado habla la voz; en modo Práctica con cámara, se espera la posición correcta.
+  const trackModeRef = useRef<TrackMode>('practice')
+  const cameraActive = useRef(false)
+  const waitForCorrectRef = useRef<(index: number) => Promise<void>>(() => Promise.resolve())
   const leadIn = useCallback(
-    (event: TimedEvent) => (policy === 'guided' ? announceAndWait(shortDescribeEvent(event)) : undefined),
+    (event: TimedEvent) => {
+      const speak = policy === 'guided' ? announceAndWait(shortDescribeEvent(event)) : undefined
+      const needCamera = trackModeRef.current === 'practice' && cameraActive.current
+      if (!speak && !needCamera) return undefined
+      return (async () => {
+        if (speak) await speak
+        if (needCamera) await waitForCorrectRef.current(event.index)
+      })()
+    },
     [announceAndWait, policy],
   )
 
@@ -136,26 +148,53 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [repeatNote, restart, step, toggle])
 
-  // Si la cámara ve una posición distinta mientras suena, pausa y explica; al corregir, lo confirma.
-  const pausedByCamera = useRef(false)
+  // Cámara: en modo Práctica la pista espera a que la posición sea correcta; en Concierto sigue de corrido.
+  const [trackMode, setTrackMode] = useState<TrackMode>('practice')
+  const okIndex = useRef(-1)
+  const waiters = useRef<Array<() => void>>([])
+
+  const releaseWaiters = () => {
+    const pending = waiters.current
+    waiters.current = []
+    pending.forEach((resolve) => resolve())
+  }
+
+  const handleCameraActive = useCallback((active: boolean) => {
+    cameraActive.current = active
+    if (!active) releaseWaiters()
+  }, [])
+
   const handleCameraFeedback = useCallback(
-    (text: string, ok: boolean, pauseOnMismatch: boolean) => {
-      if (!ok && pauseOnMismatch && transport.status === 'playing') {
-        transport.pause()
-        pausedByCamera.current = true
-        announce(`Pausa. ${text} Cuando estés listo, pulsa Espacio para continuar.`)
+    (text: string, ok: boolean) => {
+      const waiting = waiters.current.length > 0
+      if (ok) {
+        okIndex.current = transport.index
+        if (waiting) {
+          announce('Correcto.')
+          releaseWaiters()
+        }
         return
       }
-      if (ok && pausedByCamera.current) {
-        pausedByCamera.current = false
-        announce(`${text} Pulsa Espacio para continuar.`)
-        return
-      }
-      // Mientras suena no se anuncia para no encimarse con las notas; en pausa sí.
-      if (transport.status !== 'playing' && policy !== 'off') announce(text)
+      // Mientras la pista espera, se explica qué corregir; en Concierto no se interrumpe.
+      if (waiting || (transport.status !== 'playing' && policy !== 'off')) announce(text)
     },
     [announce, policy, transport],
   )
+
+  const waitForCorrect = useCallback(
+    (index: number) =>
+      new Promise<void>((resolve) => {
+        if (okIndex.current === index) return resolve()
+        waiters.current.push(resolve)
+      }),
+    [],
+  )
+
+  useEffect(() => {
+    trackModeRef.current = trackMode
+    waitForCorrectRef.current = waitForCorrect
+    if (trackMode === 'concert') releaseWaiters()
+  }, [trackMode, waitForCorrect])
 
   function selectPractice(id: string) {
     transport.pause()
@@ -245,7 +284,28 @@ function App() {
             onPolicy={setPolicy}
             onVoice={setVoice}
           />
-          <CameraCoach expected={current} onFeedback={handleCameraFeedback} />
+          <fieldset className="track-mode">
+            <legend>Con la cámara activa</legend>
+            <label>
+              <input
+                type="radio"
+                name="track-mode"
+                checked={trackMode === 'practice'}
+                onChange={() => setTrackMode('practice')}
+              />
+              Modo práctica: la pista espera a que pongas bien el dedo
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="track-mode"
+                checked={trackMode === 'concert'}
+                onChange={() => setTrackMode('concert')}
+              />
+              Modo concierto: la pista sigue de corrido
+            </label>
+          </fieldset>
+          <CameraCoach expected={current} onFeedback={handleCameraFeedback} onActiveChange={handleCameraActive} />
           <p className="source">{practice.source}</p>
         </main>
 
