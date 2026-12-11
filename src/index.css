@@ -1,20 +1,25 @@
 :root {
-  --bg: #15120f;
-  --surface: #1f1a16;
-  --border: #3a3129;
-  --text: #e9e1d6;
-  --text-muted: #a89a8a;
-  --accent: #f2a541;
-  --accent-strong: #ffbf5e;
+  --bg: #f2efe6;
+  --surface: #fffdf7;
+  --border: #d8d2c5;
+  --text: #202a32;
+  --text-muted: #59656d;
+  --accent: #365c73;
+  --accent-strong: #24475d;
+  --accent-soft: #e7eef1;
+  --accent-note: #b65e43;
+  --staff-line: rgba(54, 92, 115, 0.11);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Segoe UI', system-ui, Roboto, sans-serif;
+  --serif: Georgia, 'Times New Roman', serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  font: 16px/1.5 var(--sans);
+  font: 16px/1.55 var(--sans);
   color: var(--text);
   background: var(--bg);
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 *,
@@ -26,6 +31,14 @@
 body {
   margin: 0;
   min-height: 100vh;
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 39px,
+    var(--staff-line) 39px,
+    var(--staff-line) 40px
+  );
 }
 
 h1,
@@ -33,4 +46,16 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.2;
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  letter-spacing: -0.025em;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }

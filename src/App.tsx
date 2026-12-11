@@ -18,6 +18,7 @@ import { DocumentUpload, type PendingReview } from './features/upload/DocumentUp
 import { CameraCoach } from './features/camera/CameraCoach'
 import { setDocumentStatus } from './features/analysis/analysisApi'
 import { Score } from './features/score/Score'
+import { WelcomeSetup, type LearningSetup } from './features/onboarding/WelcomeSetup'
 import './App.css'
 
 type SyncState = ProgressBackend | 'loading' | 'error'
@@ -31,8 +32,30 @@ const SYNC_TEXT: Record<SyncState, string> = {
 }
 
 const percent = (speed: number) => `${Math.round(speed * 100)} por ciento`
+const SETUP_STORAGE_KEY = 'migui-learning-setup'
+
+function readLearningSetup(): LearningSetup | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const saved = window.localStorage.getItem(SETUP_STORAGE_KEY)
+    if (!saved) return null
+    const value: unknown = JSON.parse(saved)
+    if (typeof value !== 'object' || value === null) return null
+    const setup = value as Partial<LearningSetup>
+    if (
+      !['talkback', 'voice', 'visual'].includes(setup.guidance ?? '') ||
+      !['starting', 'returning'].includes(setup.experience ?? '') ||
+      !['notes', 'rhythm', 'song'].includes(setup.goal ?? '')
+    ) return null
+    return setup as LearningSetup
+  } catch {
+    return null
+  }
+}
 
 function App() {
+  const [learningSetup, setLearningSetup] = useState<LearningSetup | null>(() => readLearningSetup())
+  const [showWelcome, setShowWelcome] = useState(() => learningSetup === null)
   const [selectedId, setSelectedId] = useState(PRACTICES[0].id)
   const [userPractices, setUserPractices] = useState<Practice[]>([])
   const allPractices = [...PRACTICES, ...userPractices]
@@ -42,9 +65,16 @@ function App() {
   const [reviewError, setReviewError] = useState<string>()
   const [completed, setCompleted] = useState<ReadonlySet<string>>(new Set())
   const [sync, setSync] = useState<SyncState>('loading')
-  const [policy, setPolicy] = useState<AnnouncePolicy>('guided')
-  const [voice, setVoice] = useState(false)
+  const [policy, setPolicy] = useState<AnnouncePolicy>(() => (learningSetup?.guidance === 'visual' ? 'off' : 'guided'))
+  const [voice, setVoice] = useState(() => learningSetup?.guidance === 'voice')
   const { message, announce, announceAndWait } = useAnnouncer(voice)
+  const practiceHeadingRef = useRef<HTMLHeadingElement>(null)
+  const welcomeWasVisible = useRef(showWelcome)
+
+  useEffect(() => {
+    if (welcomeWasVisible.current && !showWelcome) practiceHeadingRef.current?.focus()
+    welcomeWasVisible.current = showWelcome
+  }, [showWelcome])
 
   useEffect(() => {
     loadCompleted()
@@ -88,6 +118,21 @@ function App() {
 
   const { transport } = usePracticePlayer(practice, handleComplete, leadIn)
   const { current, next, status, index, speed, events } = transport
+
+  function completeSetup(setup: LearningSetup) {
+    try {
+      window.localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup))
+    } catch {
+      // La configuración sigue disponible durante esta sesión si el almacenamiento está desactivado.
+    }
+    setLearningSetup(setup)
+    setShowWelcome(false)
+    setPolicy(setup.guidance === 'visual' ? 'off' : 'guided')
+    setVoice(setup.guidance === 'voice')
+    setSelectedId(setup.goal === 'rhythm' ? 'l1-u1-p4' : setup.goal === 'song' ? 'l1-u1-p3' : PRACTICES[0].id)
+    transport.pause()
+    transport.setSpeed(setup.experience === 'starting' ? 0.75 : 1)
+  }
 
   // Mientras suena, cada nota nueva se anuncia si la política lo pide.
   useEffect(() => {
@@ -227,16 +272,31 @@ function App() {
     }
   }
 
+  if (showWelcome) {
+    return (
+      <WelcomeSetup
+        initial={learningSetup}
+        onComplete={completeSetup}
+        onCancel={learningSetup ? () => setShowWelcome(false) : undefined}
+      />
+    )
+  }
+
   return (
     <>
       <a className="skip-link" href="#practica">
         Saltar a la práctica
       </a>
       <header className="app-header">
-        <h1>
-          <span aria-hidden="true">🎸 </span>MiGui
-        </h1>
-        <p>Aprende guitarra sin depender de la vista: cada nota con sonido, voz y una animación del diapasón.</p>
+        <div className="app-header-inner">
+          <h1>
+            <span className="brand-note" aria-hidden="true">♪</span> MiGui
+          </h1>
+          <button type="button" className="header-preferences" onClick={() => setShowWelcome(true)}>
+            Personalizar mi guía
+          </button>
+        </div>
+        <p>Guitarra accesible, una nota cada vez y siempre a tu ritmo.</p>
       </header>
 
       <div className="layout">
@@ -258,32 +318,48 @@ function App() {
             <p className="eyebrow">
               {practice.book} › {practice.unit}
             </p>
-            <h2>{practice.title}</h2>
+            <h2 ref={practiceHeadingRef} tabIndex={-1}>{practice.title}</h2>
             <p>{practice.goal}</p>
           </header>
 
-          <NowPanel current={current} next={next} total={events.length} status={status} />
-          <Fretboard
-            current={current}
-            next={next}
-            pulseKey={status === 'idle' ? -1 : index}
-            playing={status === 'playing'}
-            noteSeconds={eventSeconds(current, practice.tempo, speed)}
-          />
-          <Score events={events} currentIndex={index} onSelect={(i) => run(() => transport.goTo(i), noteMessage)} />
-          <Controls
-            status={status}
-            speed={speed}
-            policy={policy}
-            voice={voice}
-            onToggle={toggle}
-            onRestart={restart}
-            onStep={step}
-            onRepeatNote={repeatNote}
-            onSpeed={(value) => transport.setSpeed(value)}
-            onPolicy={setPolicy}
-            onVoice={setVoice}
-          />
+          <section className="lesson-player" aria-label="Reproductor de práctica">
+            <div className="player-topline">
+              <div>
+                <p className="player-kicker">LECCIÓN INTERACTIVA</p>
+                <h3>Guitarra, nota por nota</h3>
+              </div>
+              <span className="player-counter">{Math.min(index + 1, events.length)} / {events.length} notas</span>
+            </div>
+            <NowPanel current={current} next={next} total={events.length} status={status} />
+            <Fretboard
+              current={current}
+              next={next}
+              pulseKey={status === 'idle' ? -1 : index}
+              playing={status === 'playing'}
+              noteSeconds={eventSeconds(current, practice.tempo, speed)}
+            />
+            <progress className="player-progress" max={events.length} value={Math.min(index + 1, events.length)} aria-label="Progreso de la práctica" />
+            <Controls
+              status={status}
+              speed={speed}
+              policy={policy}
+              voice={voice}
+              onToggle={toggle}
+              onRestart={restart}
+              onStep={step}
+              onRepeatNote={repeatNote}
+              onSpeed={(value) => transport.setSpeed(value)}
+              onPolicy={setPolicy}
+              onVoice={setVoice}
+            />
+          </section>
+          <section className="score-section" aria-label="Partitura de la práctica">
+            <div className="score-heading">
+              <div><p className="player-kicker">LECTURA MUSICAL</p><h3>Partitura y tablatura</h3></div>
+              <span>Selecciona una nota para practicarla</span>
+            </div>
+            <Score events={events} currentIndex={index} onSelect={(i) => run(() => transport.goTo(i), noteMessage)} />
+          </section>
           <fieldset className="track-mode">
             <legend>Con la cámara activa</legend>
             <label>

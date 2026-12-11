@@ -1,6 +1,6 @@
 .fretboard {
   margin: 0;
-  background: radial-gradient(120% 140% at 50% 0%, #2a211a 0%, #15110d 70%);
+  background: linear-gradient(180deg, #fffdf7 0%, #f4efe3 100%);
   border: 1px solid var(--border);
   border-radius: 0.9rem;
   padding: 0.5rem 0.5rem 0.75rem;
@@ -39,7 +39,7 @@
   fill: none;
   stroke: var(--accent-strong);
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px rgba(255, 191, 94, 0.8));
+  filter: drop-shadow(0 0 4px rgba(54, 92, 115, 0.42));
 }
 
 .fb-path {
@@ -69,12 +69,12 @@
 
 .fb-dot {
   fill: url(#fb-dot);
-  stroke: #fff3dc;
+  stroke: #fffdf7;
   stroke-width: 2;
 }
 
 .fb-dot.is-open {
-  fill: rgba(21, 17, 13, 0.85);
+  fill: rgba(255, 253, 247, 0.95);
   stroke: var(--accent-strong);
   stroke-width: 4;
 }
@@ -86,7 +86,7 @@
 }
 
 .fb-marker text {
-  fill: #2a1606;
+  fill: #fffdf7;
 }
 
 .fb-dot.is-open ~ text {
@@ -118,8 +118,8 @@
 }
 
 .fb-next-ring {
-  fill: rgba(21, 17, 13, 0.55);
-  stroke: #d8cbb8;
+  fill: rgba(255, 253, 247, 0.94);
+  stroke: #65737a;
   stroke-width: 2.5;
   stroke-dasharray: 5 4;
 }
@@ -142,7 +142,7 @@
 }
 
 .fb-next text {
-  fill: #f1e6d6;
+  fill: #263640;
 }
 
 .fb-legend {
