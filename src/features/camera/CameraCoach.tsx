@@ -37,7 +37,7 @@ interface CameraCoachProps {
   onActiveChange?: (active: boolean) => void
 }
 
-export function CameraCoach({ expected, onFeedback, onActiveChange }: CameraCoachProps) {
+export function useCameraCoach({ expected, onFeedback, onActiveChange }: CameraCoachProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -283,70 +283,109 @@ export function CameraCoach({ expected, onFeedback, onActiveChange }: CameraCoac
 
   const active = phase === 'starting' || phase === 'calibrating' || phase === 'tracking'
 
+  return {
+    videoRef,
+    canvasRef,
+    phase,
+    points,
+    trackerReady,
+    error,
+    feedback,
+    verifying,
+    active,
+    start,
+    stop,
+    recalibrate,
+    onCanvasClick,
+  }
+}
+
+export type CameraCoach = ReturnType<typeof useCameraCoach>
+
+/** Cuadro de video: lo que ve la cámara, con la guía dibujada encima. */
+export function CameraView({ camera }: { camera: CameraCoach }) {
+  const { active, phase, points, trackerReady, error, feedback, verifying } = camera
+  const tone = verifying && feedback ? (feedback.ok ? ' is-ok' : ' is-wrong') : ''
+
   return (
-    <section className="camera" aria-labelledby="camera-title">
-      <div className="camera-head">
-        <h2 id="camera-title">
-          Verificación con cámara <span className="camera-beta">beta</span>
-        </h2>
-        {active && (
-          <span className="camera-live" role="status">
-            ● Cámara activa
-          </span>
-        )}
-      </div>
-      <p className="camera-intro">
-        Con tu permiso, la cámara mira tu mano en el mástil y te dice si el dedo está en la cuerda y el traste que pide
-        la nota. Es una estimación de la posición: no confirma el sonido. La imagen se procesa solo en este dispositivo
-        y no se guarda ni se envía.
-      </p>
-
-      <div className="controls-row">
-        {active ? (
-          <>
-            <button type="button" className="btn" onClick={stop}>
-              Detener cámara
-            </button>
-            <button type="button" className="btn" onClick={recalibrate} disabled={phase === 'starting'}>
-              Calibrar de nuevo
-            </button>
-          </>
-        ) : (
-          <button type="button" className="btn btn-primary" onClick={() => void start()}>
-            Activar cámara
-          </button>
-        )}
-      </div>
-
-      {error && (
-        <p className="camera-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div
-        className={`camera-stage${active ? '' : ' is-hidden'}${verifying && feedback ? (feedback.ok ? ' is-ok' : ' is-wrong') : ''}`}
-      >
-        <video ref={videoRef} playsInline muted aria-hidden="true" />
+    <section className={`camera-view-tile${active ? ' is-live' : ''}${tone}`} aria-labelledby="camera-view-title">
+      <h2 id="camera-view-title" className="tile-label">
+        Cámara inteligente
+        {active && <span className="tile-live">● en vivo</span>}
+      </h2>
+      <div className="camera-stage">
+        <video ref={camera.videoRef} playsInline muted aria-hidden="true" />
         <canvas
-          ref={canvasRef}
+          ref={camera.canvasRef}
           className={phase === 'calibrating' ? 'is-calibrating' : undefined}
-          onClick={onCanvasClick}
+          onClick={camera.onCanvasClick}
           aria-hidden="true"
         />
+        {!active && (
+          <div className="camera-off">
+            <p>La cámara está apagada.</p>
+            <button type="button" className="btn btn-primary" onClick={() => void camera.start()}>
+              Activar cámara
+            </button>
+          </div>
+        )}
       </div>
-
       {phase === 'calibrating' && (
         <p className="camera-step" role="status">
           Calibración {points.length + 1} de 4: {CALIBRATION_STEPS[points.length]}
         </p>
       )}
       {phase === 'tracking' && !trackerReady && !error && <p className="camera-step">Cargando el detector de manos…</p>}
-      {phase === 'tracking' && trackerReady && (
+      {verifying && (
         <p className={feedback?.ok ? 'camera-feedback is-ok' : 'camera-feedback'}>
           {feedback?.text ?? 'Coloca la mano en el mástil para empezar.'}
         </p>
       )}
+    </section>
+  )
+}
+
+/** Opciones de la cámara para el panel lateral. */
+export function CameraControls({ camera, children }: { camera: CameraCoach; children?: React.ReactNode }) {
+  const { active, phase, error } = camera
+  return (
+    <section className="dash-card" aria-labelledby="camera-title">
+      <div className="dash-card-head">
+        <h2 id="camera-title">
+          Cámara inteligente <span className="camera-beta">beta</span>
+        </h2>
+        {active && (
+          <span className="camera-live" role="status">
+            Activa
+          </span>
+        )}
+      </div>
+      <p className="dash-note">
+        Mira tu mano en el mástil y te dice si el dedo está en la cuerda y el traste correctos. Estima la posición, no
+        confirma el sonido. La imagen no sale de este dispositivo.
+      </p>
+      <div className="dash-buttons">
+        {active ? (
+          <>
+            <button type="button" className="btn" onClick={camera.stop}>
+              Detener cámara
+            </button>
+            <button type="button" className="btn" onClick={camera.recalibrate} disabled={phase === 'starting'}>
+              Calibrar de nuevo
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={() => void camera.start()}>
+            Activar cámara
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="camera-error" role="alert">
+          {error}
+        </p>
+      )}
+      {children}
     </section>
   )
 }

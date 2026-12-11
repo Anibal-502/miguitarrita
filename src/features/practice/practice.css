@@ -1,0 +1,694 @@
+/*
+ * Pantalla de práctica: escenario en tres cuadros (notas, cámara y mástil), partitura y
+ * tablatura debajo, y un panel de opciones a la derecha. Misma tinta y papel que la portada.
+ */
+
+.practice-page {
+  --paper: #fbf9f4;
+  --paper-deep: #f2eee4;
+  --ink: #151413;
+  --ink-soft: #46423c;
+  --rule: #151413;
+  --mark: #a3261d;
+  --display: 'Bodoni Moda', 'Bodoni 72', Didot, 'Times New Roman', serif;
+  --text: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+
+  /* Variables que usan los componentes existentes (ruta, carga, revisión, partitura). */
+  --bg: var(--paper);
+  --surface: #fff;
+  --border: #d9d4c8;
+  --text-muted: var(--ink-soft);
+  --accent: var(--ink);
+  --accent-strong: var(--ink);
+  --accent-soft: var(--paper-deep);
+  --accent-note: var(--mark);
+  --serif: var(--text);
+  --sans: var(--text);
+
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+}
+
+.practice-page :focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 2px;
+}
+
+.practice-page .skip-link {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.practice-page h1,
+.practice-page h2,
+.practice-page h3 {
+  font-family: var(--display);
+  letter-spacing: 0;
+}
+
+/* ───────── Barra superior ───────── */
+
+.practice-bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  padding: 0.9rem clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.practice-wordmark {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.6rem;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1;
+}
+
+.practice-title {
+  min-width: 0;
+  padding-left: clamp(1rem, 3vw, 2.5rem);
+  border-left: 1px solid var(--border);
+}
+
+.practice-path {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.practice-title h1 {
+  margin: 0.1rem 0 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.practice-title h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.practice-meta {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0 0 0 auto;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.practice-tempo {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .practice-bar {
+    flex-wrap: wrap;
+  }
+  .practice-title {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* ───────── Distribución ───────── */
+
+.practice-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(19rem, 24vw, 23rem);
+  align-items: start;
+}
+
+.practice-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+  border-right: 1px solid var(--rule);
+}
+
+.practice-main:focus {
+  outline: none;
+}
+
+@media (max-width: 1000px) {
+  .practice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .practice-main {
+    border-right: 0;
+  }
+}
+
+/* ───────── Escenario: tres cuadros separados por tinta ───────── */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-areas:
+    'now camera'
+    'neck neck';
+  gap: 4px;
+  background: var(--ink);
+  border-bottom: 4px solid var(--ink);
+}
+
+.stage-now {
+  grid-area: now;
+  background: var(--paper);
+  min-width: 0;
+}
+
+.stage-camera {
+  grid-area: camera;
+  min-width: 0;
+  min-height: 17rem;
+}
+
+.stage-neck {
+  grid-area: neck;
+  min-width: 0;
+  background: var(--paper);
+  padding: 0.5rem clamp(0.5rem, 2vw, 1.5rem) 0;
+}
+
+@media (max-width: 720px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'now'
+      'neck'
+      'camera';
+  }
+  .stage-camera {
+    min-height: 11rem;
+  }
+}
+
+.tile-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  font-family: var(--text) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Cuadro izquierdo: nota y dedo */
+
+.practice-page .now {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  padding: 0 0 1rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.practice-page .now-status {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.now-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  padding: 0.25rem 1.25rem 0;
+}
+
+.practice-page .now-note {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(3.6rem, 7vw, 5.6rem);
+  font-weight: 700;
+  line-height: 0.95;
+  color: var(--mark);
+}
+
+.practice-page .now-details {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.practice-page .now-details div {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.practice-page .now-details dt {
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.practice-page .now-details dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.now-hand {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  list-style: none;
+  margin: 1.1rem 1.25rem 0;
+  padding: 0;
+}
+
+.now-hand li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  color: var(--ink-soft);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.now-finger {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.now-finger-name {
+  font-size: 0.75rem;
+}
+
+.now-hand li.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.now-hand li.is-active .now-finger {
+  background: var(--mark);
+  border-color: var(--mark);
+}
+
+.practice-page .now-next {
+  margin: auto 0 0;
+  padding: 1rem 1.25rem 0;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.practice-page .now-next strong {
+  color: var(--ink);
+}
+
+/* Cuadro inferior: mástil */
+
+.practice-page .fretboard {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.stage-progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin: 0.25rem 0 0;
+  appearance: none;
+  border: 0;
+  background: var(--border);
+}
+
+.stage-progress::-webkit-progress-bar {
+  background: var(--border);
+}
+
+.stage-progress::-webkit-progress-value {
+  background: var(--mark);
+}
+
+.stage-progress::-moz-progress-bar {
+  background: var(--mark);
+}
+
+/* ───────── Partitura y tablatura ───────── */
+
+.sheet {
+  min-width: 0;
+  padding: 1.4rem clamp(1rem, 3vw, 2rem) 2rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6), transparent 4rem),
+    var(--paper);
+}
+
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.sheet-head p {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.practice-page .score {
+  margin: 0;
+  padding: 0.5rem 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sheet-source {
+  margin: 0.8rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* ───────── Panel de opciones ───────── */
+
+.dashboard {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+  min-width: 0;
+  background: var(--paper-deep);
+}
+
+.dashboard:focus {
+  outline: none;
+}
+
+@media (max-width: 1000px) {
+  .dashboard {
+    position: static;
+    max-height: none;
+    border-top: 4px solid var(--ink);
+  }
+}
+
+.practice-page .dash-card,
+.practice-page .dashboard .route,
+.practice-page .dashboard .upload {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 1.2rem 1.25rem 1.4rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.practice-page .dashboard h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.dash-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dash-note {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.dash-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dashboard-sync {
+  margin: 0;
+  padding: 1rem 1.25rem 1.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+/* Botones con tinta */
+
+.practice-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.practice-page .btn:hover:not(:disabled) {
+  background: #fff;
+}
+
+.practice-page .btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.practice-page .btn-primary:hover:not(:disabled) {
+  background: var(--mark);
+  border-color: var(--mark);
+}
+
+.practice-page .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-play {
+  width: 100%;
+  min-height: 3.4rem !important;
+  font-size: 1.15rem !important;
+}
+
+.transport-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.transport-grid .btn {
+  font-size: 0.88rem !important;
+  padding-inline: 0.6rem !important;
+}
+
+.practice-page .field {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+
+.practice-page .field label,
+.practice-page .field > span {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.practice-page .field output {
+  font-weight: 400;
+}
+
+.practice-page .field input[type='range'] {
+  width: 100%;
+  accent-color: var(--mark);
+}
+
+.practice-page .field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.5rem;
+}
+
+.speed-presets {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.chip {
+  flex: 1;
+  min-height: 2.3rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.practice-page .field-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.practice-page .field-check input,
+.practice-page .track-mode input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--ink);
+}
+
+.practice-page .controls-help {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+
+.practice-page kbd {
+  font-family: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.05rem 0.4rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+}
+
+.practice-page .track-mode {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.6rem 0 0;
+  border: 0;
+  border-top: 1px dashed var(--border);
+  background: transparent;
+  border-radius: 0;
+}
+
+.practice-page .track-mode legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.practice-page .track-mode label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.2rem;
+  font-size: 0.9rem;
+}
+
+/* Ruta de estudio en el panel */
+
+.practice-page .route-item {
+  border-radius: 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.practice-page .route-item.is-selected {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.practice-page .route-item.is-selected * {
+  color: inherit;
+}
+
+.practice-page .route progress {
+  accent-color: var(--mark);
+}
+
+/* El mástil cede altura para que la partitura asome en pantallas bajas. */
+.practice-page .fretboard svg {
+  display: block;
+  width: 100%;
+  max-height: min(18rem, 32vh);
+}
