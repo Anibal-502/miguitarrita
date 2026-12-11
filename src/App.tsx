@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { type DetectedNote, toPracticeEvents } from './core/detected'
 import { describeEvent } from './core/music'
 import { eventSeconds } from './core/schedule'
@@ -129,6 +129,27 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [repeatNote, restart, step, toggle])
 
+  // Si la cámara ve una posición distinta mientras suena, pausa y explica; al corregir, lo confirma.
+  const pausedByCamera = useRef(false)
+  const handleCameraFeedback = useCallback(
+    (text: string, ok: boolean, pauseOnMismatch: boolean) => {
+      if (!ok && pauseOnMismatch && transport.status === 'playing') {
+        transport.pause()
+        pausedByCamera.current = true
+        announce(`Pausa. ${text} Cuando estés listo, pulsa Espacio para continuar.`)
+        return
+      }
+      if (ok && pausedByCamera.current) {
+        pausedByCamera.current = false
+        announce(`${text} Pulsa Espacio para continuar.`)
+        return
+      }
+      // Mientras suena no se anuncia para no encimarse con las notas; en pausa sí.
+      if (transport.status !== 'playing' && policy !== 'off') announce(text)
+    },
+    [announce, policy, transport],
+  )
+
   function selectPractice(id: string) {
     transport.pause()
     setSelectedId(id)
@@ -217,7 +238,7 @@ function App() {
             onPolicy={setPolicy}
             onVoice={setVoice}
           />
-          <CameraCoach expected={current} />
+          <CameraCoach expected={current} onFeedback={handleCameraFeedback} />
           <p className="source">{practice.source}</p>
         </main>
 
