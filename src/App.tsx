@@ -15,6 +15,7 @@ import { loadCompleted, type ProgressBackend, saveCompletion } from './features/
 import { StudyRoute } from './features/route/StudyRoute'
 import { ReviewPanel } from './features/review/ReviewPanel'
 import { DocumentUpload, type PendingReview } from './features/upload/DocumentUpload'
+import { CameraCoach } from './features/camera/CameraCoach'
 import { setDocumentStatus } from './features/analysis/analysisApi'
 import { Score } from './features/score/Score'
 import './App.css'
@@ -216,6 +217,7 @@ function App() {
             onPolicy={setPolicy}
             onVoice={setVoice}
           />
+          <CameraCoach expected={current} />
           <p className="source">{practice.source}</p>
         </main>
 
@@ -238,8 +240,8 @@ function App() {
       <footer className="app-footer">
         <p>{SYNC_TEXT[sync]}</p>
         <p>
-          Próximamente: verificación de la digitación con la cámara, siempre con tu permiso y avisando cuando la
-          detección sea aproximada.
+          La verificación con cámara estima la posición de los dedos; todavía no confirma el sonido. Próximamente:
+          comprobación opcional con el micrófono.
         </p>
       </footer>
     </>
