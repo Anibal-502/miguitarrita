@@ -68,6 +68,39 @@ describe('PracticeTransport', () => {
     expect(sound).toHaveBeenCalledTimes(2)
   })
 
+  it('en modo guiado espera a la voz antes de que suene cada nota', async () => {
+    const sound = vi.fn()
+    let release: () => void = () => {}
+    const leadIn = vi.fn(() => new Promise<void>((resolve) => (release = resolve)))
+    const transport = new PracticeTransport({ events, tempo: 60, sound, onChange: () => {}, onComplete: vi.fn(), leadIn })
+    transport.play()
+    expect(leadIn).toHaveBeenCalledTimes(1)
+    expect(sound).not.toHaveBeenCalled()
+    release()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(sound).toHaveBeenCalledTimes(1)
+  })
+
+  it('pausar mientras habla la voz cancela esa nota', async () => {
+    const sound = vi.fn()
+    let release: () => void = () => {}
+    const transport = new PracticeTransport({
+      events,
+      tempo: 60,
+      sound,
+      onChange: () => {},
+      onComplete: vi.fn(),
+      leadIn: () => new Promise<void>((resolve) => (release = resolve)),
+    })
+    transport.play()
+    transport.pause()
+    release()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(sound).not.toHaveBeenCalled()
+  })
+
   it('al terminar, reproducir empieza otra vez desde el inicio', () => {
     const { transport } = setup()
     transport.play()

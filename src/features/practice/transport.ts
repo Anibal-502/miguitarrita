@@ -13,6 +13,11 @@ export interface TransportOptions {
   onChange: () => void
   /** Se llama al terminar la práctica completa, con la velocidad usada. */
   onComplete: (speed: number) => void
+  /**
+   * Modo guiado: se espera esta promesa (por ejemplo, la voz diciendo la nota)
+   * antes de que la nota suene, para que voz y guitarra no se encimen.
+   */
+  leadIn?: (event: TimedEvent) => Promise<void> | undefined
 }
 
 /**
@@ -26,6 +31,7 @@ export class PracticeTransport {
 
   private readonly options: TransportOptions
   private timer: ReturnType<typeof setTimeout> | undefined
+  private generation = 0
 
   constructor(options: TransportOptions) {
     this.options = options
@@ -99,8 +105,21 @@ export class PracticeTransport {
 
   private advanceTo(index: number): void {
     this.index = index
-    this.soundCurrent()
     this.options.onChange()
+    const generation = ++this.generation
+    const lead = this.options.leadIn?.(this.current)
+    if (lead) {
+      const go = () => {
+        if (generation === this.generation && this.status === 'playing') this.soundAndSchedule()
+      }
+      lead.then(go, go)
+    } else {
+      this.soundAndSchedule()
+    }
+  }
+
+  private soundAndSchedule(): void {
+    this.soundCurrent()
     const seconds = eventSeconds(this.current, this.options.tempo, this.speed)
     this.timer = setTimeout(() => {
       this.timer = undefined
@@ -119,6 +138,7 @@ export class PracticeTransport {
   }
 
   private clearTimer(): void {
+    this.generation++
     if (this.timer !== undefined) {
       clearTimeout(this.timer)
       this.timer = undefined

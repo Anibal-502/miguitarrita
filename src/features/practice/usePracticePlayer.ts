@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { scheduleEvents } from '../../core/schedule'
-import type { Practice } from '../../core/types'
+import type { Practice, TimedEvent } from '../../core/types'
 import { guitarSynth } from '../audio/guitarSynth'
 import { PracticeTransport } from './transport'
 
 /** Conecta una práctica con el transporte y el sintetizador, y re-renderiza en cada cambio. */
-export function usePracticePlayer(practice: Practice, onComplete: (speed: number) => void) {
+export function usePracticePlayer(
+  practice: Practice,
+  onComplete: (speed: number) => void,
+  leadIn?: (event: TimedEvent) => Promise<void> | undefined,
+) {
   const [version, refresh] = useReducer((n: number) => n + 1, 0)
   const speedRef = useRef(1)
   const onCompleteRef = useRef(onComplete)
+  const leadInRef = useRef(leadIn)
 
   useEffect(() => {
     onCompleteRef.current = onComplete
-  }, [onComplete])
+    leadInRef.current = leadIn
+  }, [onComplete, leadIn])
 
   const transport = useMemo(() => {
     const created: PracticeTransport = new PracticeTransport({
@@ -26,6 +32,7 @@ export function usePracticePlayer(practice: Practice, onComplete: (speed: number
         refresh()
       },
       onComplete: (speed) => onCompleteRef.current(speed),
+      leadIn: (event) => leadInRef.current?.(event),
     })
     return created
   }, [practice])
