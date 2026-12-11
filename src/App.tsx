@@ -134,10 +134,6 @@ function App() {
       </header>
 
       <div className="layout">
-        <div className="sidebar">
-          <StudyRoute practices={PRACTICES} selectedId={practice.id} completed={completed} onSelect={selectPractice} />
-          <DocumentUpload />
-        </div>
 
         <main id="practica" className="practice" tabIndex={-1}>
           <header className="practice-header">
@@ -166,6 +162,11 @@ function App() {
           />
           <p className="source">{practice.source}</p>
         </main>
+
+        <div className="sidebar">
+          <StudyRoute practices={PRACTICES} selectedId={practice.id} completed={completed} onSelect={selectPractice} />
+          <DocumentUpload />
+        </div>
       </div>
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">

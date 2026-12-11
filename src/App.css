@@ -49,6 +49,7 @@
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  grid-template-areas: 'side main';
   gap: 1.5rem;
   padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem;
   align-items: start;
@@ -56,7 +57,10 @@
 
 @media (max-width: 860px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'main'
+      'side';
   }
 }
 
@@ -66,6 +70,7 @@
   gap: 1rem;
   align-content: start;
   min-width: 0;
+  grid-area: side;
 }
 
 /* Ruta de estudio */
@@ -143,6 +148,7 @@
 
 /* Práctica */
 .practice {
+  grid-area: main;
   display: grid;
   gap: 1rem;
   min-width: 0;
