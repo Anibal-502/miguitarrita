@@ -315,9 +315,8 @@ function PracticeApp() {
             <div className="stage-neck">
               <Fretboard
                 current={current}
-                next={next}
+                upcoming={events.slice(index + 1, index + 3)}
                 pulseKey={status === 'idle' ? -1 : index}
-                playing={status === 'playing'}
                 noteSeconds={eventSeconds(current, practice.tempo, speed)}
               />
               <progress className="stage-progress" max={events.length} value={position} aria-label="Progreso de la práctica" />
