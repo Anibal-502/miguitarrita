@@ -9,6 +9,7 @@ import { NowPanel } from './features/practice/NowPanel'
 import { usePracticePlayer } from './features/practice/usePracticePlayer'
 import { loadCompleted, type ProgressBackend, saveCompletion } from './features/progress/progressStore'
 import { StudyRoute } from './features/route/StudyRoute'
+import { DocumentUpload } from './features/upload/DocumentUpload'
 import { Score } from './features/score/Score'
 import './App.css'
 
@@ -133,7 +134,10 @@ function App() {
       </header>
 
       <div className="layout">
-        <StudyRoute practices={PRACTICES} selectedId={practice.id} completed={completed} onSelect={selectPractice} />
+        <div className="sidebar">
+          <StudyRoute practices={PRACTICES} selectedId={practice.id} completed={completed} onSelect={selectPractice} />
+          <DocumentUpload />
+        </div>
 
         <main id="practica" className="practice" tabIndex={-1}>
           <header className="practice-header">
@@ -171,8 +175,8 @@ function App() {
       <footer className="app-footer">
         <p>{SYNC_TEXT[sync]}</p>
         <p>
-          Próximamente: cargar tu propio material y verificar la digitación con la cámara, siempre con tu permiso y
-          avisando cuando la detección sea aproximada.
+          Próximamente: análisis automático de las páginas que subas y verificación de la digitación con la cámara,
+          siempre con tu permiso y avisando cuando la detección sea aproximada.
         </p>
       </footer>
     </>

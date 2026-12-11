@@ -60,6 +60,13 @@
   }
 }
 
+/* Columna lateral */
+.sidebar {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
 /* Ruta de estudio */
 .route {
   background: var(--surface);
