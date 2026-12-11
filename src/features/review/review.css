@@ -1,0 +1,109 @@
+.review {
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.review h2 {
+  font-size: 1.35rem;
+}
+
+.review h2:focus {
+  outline: none;
+}
+
+.review-intro,
+.review-summary {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.review-summary {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.review-warnings {
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.6rem 1.6rem;
+  border-radius: 0.6rem;
+  background: rgba(242, 165, 65, 0.12);
+  font-size: 0.9rem;
+}
+
+.review-title-field input,
+.review-table input,
+.review-table select {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.review-title-field input {
+  max-width: 28rem;
+  width: 100%;
+}
+
+.review-table input {
+  width: 4.5rem;
+}
+
+.review-scroll {
+  overflow-x: auto;
+}
+
+.review-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.review-table th,
+.review-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.review-table th {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.review-table tr.is-flagged {
+  background: rgba(242, 165, 65, 0.1);
+}
+
+.review-note {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.review-flag {
+  color: var(--accent-strong);
+}
+
+.review-error {
+  margin: 0;
+  color: #ff9b8a;
+  font-weight: 600;
+}
+
+.btn-small {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
