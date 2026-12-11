@@ -1,5 +1,7 @@
 import { fingerName, noteName, positionText, shortNoteName, stringName } from '../../core/music'
+import { pluckName, suggestPluck } from '../../core/pluck'
 import type { TimedEvent } from '../../core/types'
+import { Hands } from './Hands'
 import type { TransportStatus } from './transport'
 
 const STATUS_TEXT: Record<TransportStatus, string> = {
@@ -8,13 +10,6 @@ const STATUS_TEXT: Record<TransportStatus, string> = {
   paused: 'En pausa',
   finished: 'Práctica completada',
 }
-
-const FINGERS = [
-  { n: 1, name: 'Índice' },
-  { n: 2, name: 'Medio' },
-  { n: 3, name: 'Anular' },
-  { n: 4, name: 'Meñique' },
-] as const
 
 interface NowPanelProps {
   current: TimedEvent
@@ -25,6 +20,7 @@ interface NowPanelProps {
 
 /** Lo que hay que tocar ahora, en letra grande y con texto completo (no depende del color ni de la animación). */
 export function NowPanel({ current, next, total, status }: NowPanelProps) {
+  const pluck = suggestPluck(current)
   return (
     <section className="now" aria-labelledby="now-title">
       <h2 id="now-title" className="tile-label">
@@ -52,22 +48,17 @@ export function NowPanel({ current, next, total, status }: NowPanelProps) {
             <dt>Dedo</dt>
             <dd>{fingerName(current.finger)}</dd>
           </div>
+          <div>
+            <dt>Pulsa</dt>
+            <dd>
+              {pluckName(pluck)}
+              <span className="now-hint"> · sugerido</span>
+            </dd>
+          </div>
         </dl>
       </div>
 
-      {/* La mano izquierda: el dedo que pisa queda marcado. Repite lo que ya dice "Dedo". */}
-      <ol className="now-hand" aria-hidden="true">
-        {FINGERS.map((finger) => (
-          <li key={finger.n} className={current.finger === finger.n ? 'is-active' : undefined}>
-            <span className="now-finger">{finger.n}</span>
-            <span className="now-finger-name">{finger.name}</span>
-          </li>
-        ))}
-        <li className={current.finger === 0 ? 'is-active is-open' : 'is-open'}>
-          <span className="now-finger">0</span>
-          <span className="now-finger-name">Al aire</span>
-        </li>
-      </ol>
+      <Hands finger={current.finger} pluck={pluck} />
 
       <p className="now-next">
         {next ? (
