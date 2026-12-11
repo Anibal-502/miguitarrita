@@ -3,31 +3,59 @@ import { openStringName, positionText, STRINGS } from '../../core/music'
 import type { NoteEvent, StringNumber } from '../../core/types'
 import './fretboard.css'
 
-const FRETS = 5
-const NUT_X = 170
-const END_X = 940
-const TOP_Y = 56
-const STRING_GAP = 38
-const NECK_TOP = TOP_Y - 26
-const NECK_HEIGHT = STRING_GAP * 5 + 52
-const OPEN_X = NUT_X - 38
-const VIBRATION = [0, 4.5, -3.8, 3.1, -2.5, 1.9, -1.4, 0.9, -0.5, 0]
+/*
+ * Mástil en perspectiva, dibujado como un boceto a tinta: la cejuela queda al fondo y los
+ * trastes se acercan hacia la derecha. Una bola baja y presiona el punto exacto de la nota,
+ * y el número del traste se marca debajo del mástil.
+ */
 
-/** Posición x de cada traste (alambre), con la proporción real de una guitarra. */
-function fretWireX(fret: number): number {
-  const ratio = (1 - 2 ** (-fret / 12)) / (1 - 2 ** (-FRETS / 12))
-  return NUT_X + (END_X - NUT_X) * ratio
+const FRETS = 6
+/** Largo visible del mástil, en trastes: deja aire después del último. */
+const LENGTH = FRETS + 0.55
+
+type Point = { x: number; y: number }
+
+// Esquinas del mástil en pantalla: cejuela (u = 0) y extremo cercano (u = 1); v = 0 arriba, v = 1 abajo.
+const NUT_TOP: Point = { x: 186, y: 66 }
+const NUT_BOTTOM: Point = { x: 172, y: 200 }
+const END_TOP: Point = { x: 946, y: 18 }
+const END_BOTTOM: Point = { x: 922, y: 250 }
+
+const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+
+/** Lleva un punto del mástil (u a lo largo, v a lo ancho) a la pantalla. */
+function project(u: number, v: number): Point {
+  return lerp(lerp(NUT_TOP, END_TOP, u), lerp(NUT_BOTTOM, END_BOTTOM, u), v)
 }
 
-function stringY(string: StringNumber): number {
-  return TOP_Y + (string - 1) * STRING_GAP
+const pts = (...points: Point[]) => points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+
+/** Posición a lo largo del mástil de cada alambre de traste, con la proporción real de una guitarra. */
+function fretU(fret: number): number {
+  return (1 - 2 ** (-fret / 12)) / (1 - 2 ** (-LENGTH / 12))
 }
 
-/** Centro donde se pisa una nota: entre dos trastes, o junto a la cejuela si es al aire. */
-function notePoint(event: Pick<NoteEvent, 'string' | 'fret'>): { x: number; y: number } {
-  const x = event.fret === 0 ? OPEN_X : (fretWireX(event.fret - 1) + fretWireX(event.fret)) / 2
-  return { x, y: stringY(event.string) }
+/** Las cuerdas no van pegadas al borde del mástil. */
+const stringV = (string: StringNumber) => 0.09 + ((string - 1) * 0.82) / 5
+const STRING_GAP_V = 0.82 / 5
+
+/** Donde cae el dedo: un poco antes del alambre, como se pisa de verdad. Al aire, antes de la cejuela. */
+function pressU(fret: number): number {
+  if (fret === 0) return -0.05
+  return fretU(fret - 1) + (fretU(fret) - fretU(fret - 1)) * 0.62
 }
+
+function notePoint(event: Pick<NoteEvent, 'string' | 'fret'>) {
+  const u = pressU(event.fret)
+  const v = stringV(event.string)
+  const p = project(u, v)
+  const below = project(u, v + STRING_GAP_V)
+  const radius = Math.max(17, Math.hypot(below.x - p.x, below.y - p.y) * 0.95)
+  return { ...p, radius }
+}
+
+const INLAYS = [3, 5]
+const VIBRATION = [0, 1, -0.82, 0.66, -0.52, 0.4, -0.28, 0.18, -0.08, 0]
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -46,139 +74,114 @@ export function Fretboard({ current, next, pulseKey, playing, noteSeconds }: Fre
   const vibrationRef = useRef<SVGAnimateElement>(null)
   const point = notePoint(current)
   const nextPoint = next ? notePoint(next) : undefined
-  const inlayY = (stringY(3) + stringY(4)) / 2
   const label = `Diapasón. Nota actual: ${positionText(current)}.`
-
-  // La cuerda pulsada vibra desde el traste pisado (o la cejuela) hasta el final del mástil.
-  const vibrationStart = current.fret === 0 ? NUT_X : fretWireX(current.fret)
-  const y = stringY(current.string)
-  const middle = (vibrationStart + END_X) / 2
-  const vibrationPath = (amplitude: number) => `M ${vibrationStart} ${y} Q ${middle} ${y + amplitude * 2} ${END_X} ${y}`
 
   useEffect(() => {
     if (pulseKey >= 0 && !prefersReducedMotion()) vibrationRef.current?.beginElement()
   }, [pulseKey])
 
-  const fretSpace =
-    current.fret === 0
-      ? { x: NUT_X - 62, width: 50 }
-      : { x: fretWireX(current.fret - 1), width: fretWireX(current.fret) - fretWireX(current.fret - 1) }
+  // La cuerda pulsada vibra desde el dedo (o la cejuela) hasta el final del mástil.
+  const v = stringV(current.string)
+  const startU = current.fret === 0 ? 0 : fretU(current.fret)
+  const vibrationPath = (amplitude: number) => {
+    const samples = 28
+    let d = ''
+    for (let i = 0; i <= samples; i++) {
+      const t = i / samples
+      const u = startU + (1.02 - startU) * t
+      const p = project(u, v + amplitude * 0.035 * Math.sin(Math.PI * t))
+      d += `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)} `
+    }
+    return d
+  }
 
-  const moves = nextPoint && (nextPoint.x !== point.x || nextPoint.y !== point.y)
+  const cell =
+    current.fret > 0
+      ? pts(
+          project(fretU(current.fret - 1), 0),
+          project(fretU(current.fret), 0),
+          project(fretU(current.fret), 1),
+          project(fretU(current.fret - 1), 1),
+        )
+      : undefined
 
   return (
     <figure className="fretboard">
       <svg viewBox="0 0 960 300" role="img" aria-label={label}>
         <defs>
-          <linearGradient id="fb-wood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#e8dbc2" />
-            <stop offset="0.5" stopColor="#ddc9a7" />
-            <stop offset="1" stopColor="#d4bd98" />
-          </linearGradient>
-          <pattern id="fb-grain" width="160" height="12" patternUnits="userSpaceOnUse">
-            <path d="M0 3 C40 1 80 6 160 3 M0 9 C50 11 110 7 160 9" stroke="#000" strokeOpacity="0.16" fill="none" />
+          <filter id="sk-rough" x="-2%" y="-5%" width="104%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
+            <feDisplacementMap in="SourceGraphic" scale="2.4" />
+          </filter>
+          <pattern id="sk-wood" width="22" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-5)">
+            <path d="M1 3 h9 M13 7 h7" className="sk-stroke-faint" />
           </pattern>
-          <linearGradient id="fb-fret" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#899294" />
-            <stop offset="0.45" stopColor="#fffdf7" />
-            <stop offset="1" stopColor="#879194" />
-          </linearGradient>
-          <linearGradient id="fb-nut" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#d8ccb0" />
-            <stop offset="0.5" stopColor="#fbf5e6" />
-            <stop offset="1" stopColor="#cbbd9e" />
-          </linearGradient>
-          <radialGradient id="fb-pearl" cx="0.35" cy="0.35" r="0.8">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="0.6" stopColor="#d9e2e6" />
-            <stop offset="1" stopColor="#a9b6bd" />
-          </radialGradient>
-          <radialGradient id="fb-dot" cx="0.35" cy="0.3" r="0.75">
-            <stop offset="0" stopColor="#8ca5b0" />
-            <stop offset="0.55" stopColor="#426f86" />
-            <stop offset="1" stopColor="#294e64" />
-          </radialGradient>
-          <linearGradient id="fb-space" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#b65e43" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#b65e43" stopOpacity="0.2" />
-            <stop offset="1" stopColor="#b65e43" stopOpacity="0" />
-          </linearGradient>
-          <filter id="fb-glow" x="-1" y="-1" width="3" height="3">
-            <feGaussianBlur stdDeviation="7" />
-          </filter>
-          <filter id="fb-shadow" x="-0.05" y="-0.2" width="1.1" height="1.5">
-            <feDropShadow dx="0" dy="6" stdDeviation="7" floodColor="#263640" floodOpacity="0.24" />
-          </filter>
+          <pattern id="sk-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" className="sk-stroke" />
+          </pattern>
+          <pattern id="sk-hatch-fine" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+            <line x1="0" y1="0" x2="0" y2="4" className="sk-stroke-faint" />
+          </pattern>
+          <clipPath id="sk-ball-clip">
+            <circle r={point.radius} />
+          </clipPath>
         </defs>
 
-        {/* Mástil */}
-        <g filter="url(#fb-shadow)">
-          <rect x={NUT_X} y={NECK_TOP} width={END_X - NUT_X + 20} height={NECK_HEIGHT} rx={4} fill="url(#fb-wood)" />
-        </g>
-        <rect x={NUT_X} y={NECK_TOP} width={END_X - NUT_X + 20} height={NECK_HEIGHT} fill="url(#fb-grain)" />
-        <rect x={NUT_X} y={NECK_TOP} width={END_X - NUT_X + 20} height={3} fill="#000" opacity={0.35} />
+        {/* Mástil: canto, diapasón, cejuela, trastes e incrustaciones. Con trazo de boceto. */}
+        <g filter="url(#sk-rough)">
+          <polygon className="fb-edge" points={pts(project(0, 1), project(1.02, 1), project(1.02, 1.075), project(0, 1.06))} />
+          <polygon className="fb-neck" points={pts(project(0, 0), project(1.02, 0), project(1.02, 1), project(0, 1))} />
+          <polygon className="fb-grain" points={pts(project(0, 0), project(1.02, 0), project(1.02, 1), project(0, 1))} />
 
-        {/* Casilla donde se pisa la nota actual */}
-        <rect
-          className="fb-space"
-          x={fretSpace.x}
-          y={NECK_TOP}
-          width={fretSpace.width}
-          height={NECK_HEIGHT}
-          fill="url(#fb-space)"
-        />
+          {cell && <polygon key={`cell-${current.fret}`} className="fb-cell" points={cell} />}
 
-        {[3, 5].map((fret) => (
-          <circle
-            key={fret}
-            cx={(fretWireX(fret - 1) + fretWireX(fret)) / 2}
-            cy={inlayY}
-            r={8}
-            fill="url(#fb-pearl)"
-            opacity={0.85}
+          {INLAYS.filter((fret) => fret <= FRETS).map((fret) => {
+            const a = fretU(fret - 1)
+            const b = fretU(fret)
+            const pad = (b - a) * 0.2
+            return (
+              <polygon
+                key={fret}
+                className="fb-inlay"
+                points={pts(project(a + pad, 0.3), project(b - pad, 0.24), project(b - pad, 0.76), project(a + pad * 1.6, 0.7))}
+              />
+            )
+          })}
+
+          {Array.from({ length: FRETS }, (_, i) => i + 1).map((fret) => {
+            const u = fretU(fret)
+            const nudge = 0.0045
+            return (
+              <g key={fret} className={fret === current.fret ? 'fb-fret is-active' : 'fb-fret'}>
+                <line {...xy(project(u - nudge, -0.01), project(u - nudge, 1.01))} />
+                <line {...xy(project(u + nudge, -0.01), project(u + nudge, 1.01))} />
+              </g>
+            )
+          })}
+
+          <polygon
+            className="fb-nut"
+            points={pts(project(-0.012, -0.03), project(0.008, -0.03), project(0.008, 1.03), project(-0.012, 1.03))}
           />
-        ))}
+        </g>
 
-        <rect x={NUT_X - 10} y={NECK_TOP} width={12} height={NECK_HEIGHT} rx={2} fill="url(#fb-nut)" />
-        {Array.from({ length: FRETS }, (_, i) => i + 1).map((fret) => (
-          <g key={fret}>
-            <rect x={fretWireX(fret) - 2.5} y={NECK_TOP} width={5} height={NECK_HEIGHT} rx={2} fill="url(#fb-fret)" />
-            <text className="fb-fret-number" x={(fretWireX(fret - 1) + fretWireX(fret)) / 2} y={292}>
-              {fret}
-            </text>
-          </g>
-        ))}
-
+        {/* Cuerdas: del clavijero al cuerpo, más gruesas las graves. */}
         {STRINGS.map((string) => {
+          const sv = stringV(string)
           const active = string === current.string
+          const tag = project(-0.09, sv)
           return (
-            <g key={string}>
-              <text className={active ? 'fb-string-label is-active' : 'fb-string-label'} x={10} y={stringY(string) + 5}>
+            <g key={string} className={active ? 'fb-string is-active' : 'fb-string'}>
+              <line {...xy(project(-0.07, sv), project(1.02, sv))} strokeWidth={0.9 + (string - 1) * 0.42} />
+              <text x={tag.x} y={tag.y + 5} className="fb-string-label">
                 {string} {openStringName(string)}
               </text>
-              <line
-                x1={NUT_X - 48}
-                x2={END_X + 20}
-                y1={stringY(string) + 1.5}
-                y2={stringY(string) + 1.5}
-                stroke="#000"
-                strokeOpacity={0.35}
-                strokeWidth={1.4 + (string - 1) * 0.5}
-              />
-              <line
-                x1={NUT_X - 48}
-                x2={END_X + 20}
-                y1={stringY(string)}
-                y2={stringY(string)}
-                stroke={string >= 4 ? '#8f7252' : '#68747b'}
-                strokeWidth={1.2 + (string - 1) * 0.5}
-              />
             </g>
           )
         })}
 
         {/* Cuerda que vibra al sonar */}
-        <path className="fb-vibration" d={vibrationPath(0)} strokeWidth={1.6 + (current.string - 1) * 0.5}>
+        <path className="fb-vibration" d={vibrationPath(0)} strokeWidth={2 + (current.string - 1) * 0.5}>
           <animate
             ref={vibrationRef}
             attributeName="d"
@@ -189,42 +192,70 @@ export function Fretboard({ current, next, pulseKey, playing, noteSeconds }: Fre
           />
         </path>
 
-        {/* Camino de la mano hacia la siguiente nota */}
-        {moves && nextPoint && (
-          <path
-            className="fb-path"
-            d={`M ${point.x} ${point.y} Q ${(point.x + nextPoint.x) / 2} ${Math.min(point.y, nextPoint.y) - 34} ${nextPoint.x} ${nextPoint.y}`}
-          />
-        )}
+        {/* Números de traste debajo del mástil; el que se pisa queda marcado. */}
+        {Array.from({ length: FRETS }, (_, i) => i + 1).map((fret) => {
+          const p = project((fretU(fret - 1) + fretU(fret)) / 2, 1.22)
+          const active = fret === current.fret
+          return (
+            <g key={fret} className={active ? 'fb-fret-number is-active' : 'fb-fret-number'} transform={`translate(${p.x} ${p.y})`}>
+              {active && <circle key={pulseKey} r={15} />}
+              <text y={6}>{fret}</text>
+            </g>
+          )
+        })}
 
-        {nextPoint && next && (
+        {/* La siguiente nota: un círculo punteado que se completa mientras suena la actual. */}
+        {nextPoint && next && (nextPoint.x !== point.x || nextPoint.y !== point.y) && (
           <g className="fb-next" transform={`translate(${nextPoint.x} ${nextPoint.y})`}>
-            <circle className="fb-next-ring" r={16} />
+            <circle className="fb-next-ring" r={nextPoint.radius} />
             {playing && (
               <circle
                 key={pulseKey}
                 className="fb-next-countdown"
-                r={20}
+                r={nextPoint.radius + 4}
                 pathLength={100}
                 style={{ animationDuration: `${noteSeconds}s` }}
               />
             )}
-            <text y={5}>{next.fret === 0 ? '0' : next.finger}</text>
           </g>
         )}
 
+        {/* La bola que presiona la nota. */}
         <g className="fb-marker" style={{ transform: `translate(${point.x}px, ${point.y}px)` }}>
-          <circle className="fb-glow" r={22} filter="url(#fb-glow)" />
-          <circle key={pulseKey} className="fb-pulse" r={18} />
-          <circle className={current.fret === 0 ? 'fb-dot is-open' : 'fb-dot'} r={18} />
-          {current.fret !== 0 && <ellipse cx={-6} cy={-7} rx={6} ry={3.5} fill="#fff" opacity={0.45} />}
-          <text y={6}>{current.fret === 0 ? '0' : current.finger}</text>
+          <ellipse className="fb-ball-shadow" cx={point.radius * 0.35} cy={point.radius * 0.55} rx={point.radius * 1.05} ry={point.radius * 0.42} />
+          {pulseKey >= 0 && <ellipse key={`ring-${pulseKey}`} className="fb-impact" rx={point.radius * 1.3} ry={point.radius * 0.7} />}
+          <g key={`ball-${pulseKey}`} className={pulseKey >= 0 ? 'fb-ball is-pressing' : 'fb-ball'}>
+            {current.fret === 0 ? (
+              <circle className="fb-ball-body is-open" r={point.radius} />
+            ) : (
+              <>
+                {/* Volumen a lápiz: rayado en la parte de abajo y papel limpio arriba. */}
+                <g clipPath="url(#sk-ball-clip)">
+                  <circle className="fb-ball-hatch" r={point.radius} />
+                  <circle className="fb-ball-light" cx={-point.radius * 0.28} cy={-point.radius * 0.32} r={point.radius * 0.86} />
+                </g>
+                <circle className="fb-ball-body" r={point.radius} />
+              </>
+            )}
+            <text className="fb-ball-finger" y={point.radius * 0.3} style={{ fontSize: point.radius * 0.95 }}>
+              {current.fret === 0 ? '0' : current.finger}
+            </text>
+          </g>
         </g>
       </svg>
       <figcaption className="fb-legend">
-        <span className="fb-legend-now">● Nota actual (el número es el dedo; 0 = al aire)</span>
-        <span className="fb-legend-next">◌ Siguiente nota</span>
+        <span>
+          <span className="fb-legend-ball" aria-hidden="true" /> La bola marca dónde presionar; su número es el dedo (0 = al aire)
+        </span>
+        <span>
+          <span className="fb-legend-next" aria-hidden="true" /> Siguiente nota
+        </span>
       </figcaption>
     </figure>
   )
+}
+
+/** Atributos de una línea SVG entre dos puntos. */
+function xy(a: Point, b: Point) {
+  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
 }

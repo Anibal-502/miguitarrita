@@ -690,5 +690,5 @@
 .practice-page .fretboard svg {
   display: block;
   width: 100%;
-  max-height: min(18rem, 32vh);
+  max-height: min(24rem, 40vh);
 }
