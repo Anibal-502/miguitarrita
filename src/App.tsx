@@ -19,6 +19,7 @@ import { CameraCoach } from './features/camera/CameraCoach'
 import { setDocumentStatus } from './features/analysis/analysisApi'
 import { Score } from './features/score/Score'
 import { WelcomeSetup, type LearningSetup } from './features/onboarding/WelcomeSetup'
+import { Landing } from './features/landing/Landing'
 import './App.css'
 
 type SyncState = ProgressBackend | 'loading' | 'error'
@@ -30,6 +31,11 @@ const SYNC_TEXT: Record<SyncState, string> = {
   local: 'Supabase no está configurado: el progreso se guarda solo en este navegador.',
   error: 'No se pudo conectar con Supabase: el progreso se guarda solo en este navegador.',
 }
+
+type View = 'inicio' | 'practica'
+const PRACTICE_HASH = '#practica'
+const viewFromHash = (): View =>
+  typeof window !== 'undefined' && window.location.hash === PRACTICE_HASH ? 'practica' : 'inicio'
 
 const percent = (speed: number) => `${Math.round(speed * 100)} por ciento`
 const SETUP_STORAGE_KEY = 'migui-learning-setup'
@@ -54,6 +60,29 @@ function readLearningSetup(): LearningSetup | null {
 }
 
 function App() {
+  const [view, setView] = useState<View>(viewFromHash)
+
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  useEffect(() => {
+    document.title = view === 'inicio' ? 'MiGui · Cualquiera puede aprender guitarra' : 'MiGui · Práctica guiada'
+  }, [view])
+
+  if (view === 'inicio') {
+    const openPractice = () => {
+      window.location.hash = PRACTICE_HASH
+      window.scrollTo(0, 0)
+    }
+    return <Landing onStart={openPractice} onUploaded={openPractice} />
+  }
+  return <PracticeApp />
+}
+
+function PracticeApp() {
   const [learningSetup, setLearningSetup] = useState<LearningSetup | null>(() => readLearningSetup())
   const [showWelcome, setShowWelcome] = useState(() => learningSetup === null)
   const [selectedId, setSelectedId] = useState(PRACTICES[0].id)
@@ -70,6 +99,11 @@ function App() {
   const { message, announce, announceAndWait } = useAnnouncer(voice)
   const practiceHeadingRef = useRef<HTMLHeadingElement>(null)
   const welcomeWasVisible = useRef(showWelcome)
+
+  // Al llegar desde la portada, el foco va al título de la práctica.
+  useEffect(() => {
+    if (!welcomeWasVisible.current) practiceHeadingRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     if (welcomeWasVisible.current && !showWelcome) practiceHeadingRef.current?.focus()
@@ -290,7 +324,10 @@ function App() {
       <header className="app-header">
         <div className="app-header-inner">
           <h1>
-            <span className="brand-note" aria-hidden="true">♪</span> MiGui
+            <a href="#inicio" className="brand-link">
+              <span className="brand-note" aria-hidden="true">♪</span> MiGui
+              <span className="sr-only">, volver al inicio</span>
+            </a>
           </h1>
           <button type="button" className="header-preferences" onClick={() => setShowWelcome(true)}>
             Personalizar mi guía

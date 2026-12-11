@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 
 export interface LearningSetup {
   guidance: 'talkback' | 'voice' | 'visual'
@@ -84,6 +84,10 @@ export function WelcomeSetup({ initial, onComplete, onCancel }: WelcomeSetupProp
   const [guidance, setGuidance] = useState<LearningSetup['guidance'] | ''>(initial?.guidance ?? '')
   const [experience, setExperience] = useState<LearningSetup['experience'] | ''>(initial?.experience ?? '')
   const [goal, setGoal] = useState<LearningSetup['goal'] | ''>(initial?.goal ?? '')
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  // El lector de pantalla empieza por el título al llegar desde la portada.
+  useEffect(() => titleRef.current?.focus(), [])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -102,7 +106,7 @@ export function WelcomeSetup({ initial, onComplete, onCancel }: WelcomeSetupProp
 
         <section className="welcome-card" aria-labelledby="welcome-title">
           <div className="welcome-overline"><span aria-hidden="true">♩</span> TU ESPACIO DE PRÁCTICA</div>
-          <h1 id="welcome-title">Aprende a tu manera</h1>
+          <h1 id="welcome-title" ref={titleRef} tabIndex={-1}>Aprende a tu manera</h1>
           <p className="welcome-intro">
             Cuéntanos cómo prefieres aprender y qué te gustaría tocar. Dejaremos tu práctica lista para ti.
           </p>

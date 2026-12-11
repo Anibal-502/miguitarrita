@@ -986,3 +986,8 @@ kbd {
   height: 1.2rem;
   accent-color: var(--accent);
 }
+
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+}
