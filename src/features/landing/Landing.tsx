@@ -1,8 +1,9 @@
-import { useRef } from 'react'
-import { FretDemo, VoiceDemo } from './Demos'
+import { useEffect, useRef, useState } from 'react'
+import { GuitarPlayer, LogoMark } from './Art'
+import { HeroDemo } from './HeroDemo'
 import { LessonDrop } from './LessonDrop'
-import { useReveal } from './motion'
-import { StaffLine } from './StaffLine'
+import { useReducedMotion, useReveal, useSectionTone } from './motion'
+import { BeforeAfter, Marquee, NoteSpotlight, ScoreRing, Steps } from './Sections'
 import './landing.css'
 
 interface LandingProps {
@@ -12,65 +13,42 @@ interface LandingProps {
   onUploaded: (fileName: string) => void
 }
 
-const PRINCIPLES = [
-  {
-    title: 'Escuchar primero',
-    tempo: 'Andante',
-    text: 'Como se aprende a hablar: oyendo antes de leer. Cada nota suena antes de que la toques, para que el oído guíe a la mano.',
-  },
-  {
-    title: 'Un paso pequeño',
-    tempo: 'Moderato',
-    text: 'Una nota, una cuerda, un dedo. MiGui divide la lección en pasos que puedes dominar uno a uno, sin prisa.',
-  },
-  {
-    title: 'Repetir con alegría',
-    tempo: 'Allegretto',
-    text: 'La repetición hace la técnica. Baja la velocidad, repite la nota y celebra cada práctica terminada.',
-  },
+const ROTATING = ['nota a nota', 'a tu ritmo', 'sin mirar']
+
+const FEATURES = [
+  { title: 'Todo con el teclado', text: 'Espacio, flechas, N y R. Sin ratón y sin mirar la pantalla.' },
+  { title: 'Voz guía propia', text: 'Si no usas lector de pantalla, MiGui te dice cada nota en voz alta.' },
+  { title: 'Anuncios a tu medida', text: 'Elige cuánto habla: cada nota, solo lo importante o nada.' },
+  { title: 'Tu progreso guardado', text: 'Cada práctica terminada queda en tu ruta, en Supabase.' },
 ]
 
-const STEPS = [
+const ROUTE = [
   {
-    title: 'Sube tu lección',
-    text: 'Un PDF o la foto de una página del libro que tienes derecho a usar. Se guarda en un espacio privado de tu cuenta.',
+    level: 'Oído',
+    title: 'Cuerdas al aire',
+    text: 'Para empezar desde cero, sin pisar ningún traste.',
+    items: ['Mi, Si y Sol al aire', 'Reconocer cada cuerda por su sonido', 'Pulso estable con la mano derecha'],
   },
   {
-    title: 'MiGui la lee contigo',
-    text: 'Detecta notas, ritmo, cuerda, traste y dedo. Si algo está borroso te lo dice, y tú revisas y corriges antes de practicar.',
+    level: 'Mano',
+    title: 'Escala de Do mayor',
+    text: 'Tu mano izquierda entra en juego: un dedo por traste.',
+    items: ['Primera posición', 'Dedos 1, 2 y 3 en su lugar', 'Subir y bajar nota por nota', 'Cámara opcional para revisar la posición'],
+    featured: true,
   },
   {
-    title: 'Practica nota a nota',
-    text: 'Sonido, voz, partitura y diapasón avanzan juntos. Pausa, repite o ve más lento cuando lo necesites.',
-  },
-]
-
-const ACCESS = [
-  {
-    title: 'Lector de pantalla y TalkBack',
-    text: 'Cada control tiene nombre y estado. Los anuncios son breves y puedes elegir cuánto hablan, para que no se encimen.',
-  },
-  {
-    title: 'Voz guía propia',
-    text: 'Si no usas lector de pantalla, MiGui puede decirte en voz alta la cuerda, el traste y el dedo antes de cada nota.',
-  },
-  {
-    title: 'Todo con el teclado',
-    text: 'Sin ratón y sin mirar la pantalla.',
-    keys: [
-      ['Espacio', 'reproducir o pausar'],
-      ['←  →', 'nota anterior o siguiente'],
-      ['N', 'repetir la nota'],
-      ['R', 'volver al inicio'],
-    ],
-  },
-  {
-    title: 'Cámara, solo si quieres',
-    text: 'Con tu permiso, la cámara estima dónde pones los dedos y te dice qué corregir. Nunca guarda imágenes.',
+    level: 'Canción',
+    title: 'Estrellita y más',
+    text: 'Tus primeras melodías completas del libro 1.',
+    items: ['Estrellita', 'Lightly Row', 'Canción del viento', 'Celebración al terminar cada una'],
   },
 ]
 
 const FAQ = [
+  {
+    q: '¿Qué es MiGui?',
+    a: 'Una plataforma web para aprender guitarra nota a nota. Convierte tu lección en una práctica guiada con sonido, voz, partitura y un diapasón animado, pensada desde el inicio para personas ciegas y con baja visión.',
+  },
   {
     q: '¿Necesito saber leer partitura?',
     a: 'No. MiGui te dice cada nota con palabras: qué cuerda, qué traste y qué dedo. La partitura está ahí para quien quiera seguirla con la vista.',
@@ -101,172 +79,305 @@ const FAQ = [
   },
 ]
 
+function RotatingWord() {
+  const reduced = useReducedMotion()
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (reduced) return
+    const timer = window.setInterval(() => setI((n) => (n + 1) % ROTATING.length), 2600)
+    return () => window.clearInterval(timer)
+  }, [reduced])
+  return (
+    <span className="hero-word" aria-hidden="true">
+      <span key={i} className="hero-word-inner">
+        {ROTATING[i]}
+      </span>
+    </span>
+  )
+}
+
 export function Landing({ onStart, onUploaded }: LandingProps) {
   const root = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
   useReveal(root)
+  useSectionTone(root)
+
+  useEffect(() => {
+    const onScroll = () => setStuck(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   return (
-    <div className="landing" ref={root}>
+    <div className="landing" ref={root} data-active-tone="warm">
+      <div className="aura" aria-hidden="true">
+        <span className="aura-a" />
+        <span className="aura-b" />
+        <span className="aura-c" />
+      </div>
+      <div className="grain" aria-hidden="true" />
+
       <a className="skip-link" href="#leccion">
         Saltar a subir tu lección
       </a>
 
-      <header className="masthead">
-        <a className="wordmark" href="#inicio" aria-label="MiGui, inicio">
-          MiGui
+      <header className={`nav${stuck ? ' is-stuck' : ''}`}>
+        <a className="brand" href="#inicio" aria-label="MiGui, inicio">
+          <LogoMark />
+          <span aria-hidden="true">
+            mi<b>gui</b>
+          </span>
         </a>
-        <nav aria-label="Secciones">
-          <ul>
-            <li>
-              <a href="#metodo">Método</a>
-            </li>
-            <li>
-              <a href="#accesible">Accesibilidad</a>
-            </li>
-            <li>
-              <a href="#preguntas">Preguntas</a>
-            </li>
-          </ul>
+        <nav aria-label="Secciones" className="nav-links">
+          <a href="#como">Cómo funciona</a>
+          <a href="#nota">La práctica</a>
+          <a href="#ruta">Ruta</a>
+          <a href="#preguntas">Preguntas</a>
         </nav>
-        <button type="button" className="masthead-cta" onClick={onStart}>
-          Practicar
+        <span className="nav-sep" aria-hidden="true" />
+        <a className="nav-plain" href="#leccion">
+          Subir lección
+        </a>
+        <button type="button" className="btn btn-brand" onClick={onStart}>
+          Empieza a tocar
         </button>
       </header>
 
       <main id="inicio">
-        <section className="hero" aria-labelledby="hero-title">
-          <p className="hero-opus">
-            <span>Libro 1</span>
-            <span className="hero-opus-rule" aria-hidden="true" />
-            <span>Para guitarra</span>
-          </p>
+        {/* ───── Hero ───── */}
+        <section className="hero" data-tone="warm" aria-labelledby="hero-title">
+          <p className="eyebrow">Hecho en El Salvador · Para personas ciegas y con baja visión</p>
           <h1 id="hero-title" className="hero-title">
-            Cualquiera puede aprender a tocar <em>guitarra</em>
+            <span className="sr-only">Aprende guitarra nota a nota, con tus oídos.</span>
+            <span aria-hidden="true" className="hero-line">
+              Aprende guitarra
+            </span>
+            <RotatingWord />
+            <span aria-hidden="true" className="hero-line">
+              con tus oídos<span className="dot">.</span>
+            </span>
           </h1>
           <p className="hero-lede">
-            Sube la lección que quieres aprender. MiGui la convierte en una práctica guiada nota a nota, con sonido, voz y
-            un diapasón que te muestra dónde va cada dedo. Pensada desde el inicio para personas ciegas y con baja visión.
+            Sube tu lección y MiGui te guía con sonido, voz y un diapasón que muestra dónde va cada dedo. Tú pones la
+            guitarra.
+          </p>
+          <div className="hero-cta">
+            <button type="button" className="btn btn-brand btn-lg" onClick={onStart}>
+              Empieza a tocar
+            </button>
+            <a className="btn btn-ghost btn-lg" href="#como">
+              Ver cómo funciona
+            </a>
+          </div>
+          <p className="hero-fine">
+            Gratis y en el navegador. Sin instalar nada.
+            <br />
+            Funciona con TalkBack, VoiceOver y el teclado.
           </p>
 
-          <div className="hero-drop" id="leccion" tabIndex={-1}>
-            <LessonDrop onUploaded={onUploaded} />
-            <p className="hero-alt">
-              ¿Aún no tienes una lección?{' '}
-              <button type="button" className="link-button" onClick={onStart}>
-                Prueba la práctica de ejemplo
-              </button>
+          <div className="hero-stage">
+            <HeroDemo />
+            <figure className="float-card float-player" aria-hidden="true">
+              <GuitarPlayer />
+              <figcaption>
+                <span className="live-dot" /> Escuchando con audífonos
+              </figcaption>
+            </figure>
+            <p className="float-card float-tip" aria-hidden="true">
+              <span className="float-tip-icon">🎧</span>
+              <span>
+                <strong>Cuerda 2 · Traste 1</strong>
+                <small>Dedo 1, índice</small>
+              </span>
             </p>
-          </div>
-
-          <div className="hero-staff">
-            <p className="hero-staff-title" aria-hidden="true">
-              <span>No. 1</span>
-              <span className="hero-staff-tempo">Allegretto</span>
-            </p>
-            <StaffLine />
           </div>
         </section>
 
-        <section className="method" id="metodo" aria-labelledby="method-title">
+        {/* ───── Antes / Con MiGui ───── */}
+        <section className="section" data-tone="warm" aria-labelledby="antes-title">
           <header className="section-head" data-reveal>
-            <span className="piece-number" aria-hidden="true">
-              1
-            </span>
-            <h2 id="method-title">El método</h2>
-            <p>
-              MiGui sigue la idea del método Suzuki: el talento se educa, y cualquier persona puede tocar si aprende como
-              aprendió su lengua materna.
+            <p className="eyebrow">La misma guitarra</p>
+            <h2 id="antes-title">
+              La misma guitarra.
+              <br />
+              Otra forma de aprender.
+            </h2>
+          </header>
+          <BeforeAfter />
+        </section>
+
+        {/* ───── Tres pasos ───── */}
+        <section className="section" id="como" data-tone="cool" aria-labelledby="como-title">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">Tres pasos</p>
+            <h2 id="como-title">
+              Así de simple.
+              <br />
+              Tres pasos y a tocar.
+            </h2>
+          </header>
+          <Steps />
+        </section>
+
+        {/* ───── La nota ───── */}
+        <section className="section" id="nota" data-tone="cool" aria-labelledby="nota-title">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">El corazón de MiGui</p>
+            <h2 id="nota-title">
+              Una nota.
+              <br />
+              Todo lo que necesitas.
+            </h2>
+            <p className="section-lede">
+              MiGui no te da una partitura y te deja solo. Te dice qué suena, dónde va cada dedo y qué viene después, a la
+              velocidad que elijas. Pruébalo aquí: tiene sonido.
             </p>
           </header>
+          <NoteSpotlight />
+        </section>
 
-          <ol className="principles">
-            {PRINCIPLES.map((item, i) => (
-              <li key={item.title} data-reveal style={{ ['--d' as string]: `${i * 120}ms` }}>
-                <p className="principle-tempo" aria-hidden="true">
-                  {item.tempo}
+        {/* ───── Qué hace ───── */}
+        <section className="section" data-tone="warm" aria-labelledby="hace-title">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">Qué hace</p>
+            <h2 id="hace-title">
+              El maestro paciente que
+              <br />
+              nunca se cansa de repetir.
+            </h2>
+          </header>
+          <div className="feature-cards">
+            <article className="feature-card" data-reveal>
+              <h3>Pídele lo que necesites</h3>
+              <p>Repetir, ir más lento, saber qué dedo va. Con una tecla o un botón.</p>
+              <ul className="chip-cloud" aria-label="Ejemplos">
+                <li>¿Qué dedo uso?</li>
+                <li>Repite la última nota</li>
+                <li>Más lento, por favor</li>
+                <li>Vuelve al inicio</li>
+                <li>¿Qué nota sigue?</li>
+              </ul>
+            </article>
+            <article className="feature-card" data-reveal style={{ ['--d' as string]: '120ms' }}>
+              <h3>Te habla con palabras, no con colores</h3>
+              <p>Todo lo que se ve también se dice: nota, cuerda, traste, dedo y resultado.</p>
+              <div className="announce" aria-hidden="true">
+                <p className="announce-head">
+                  <span>🔔 MiGui</span>
+                  <span>nota 4</span>
                 </p>
+                <p>
+                  <strong>Casi:</strong> tu dedo está en el traste 2. Muévelo al traste 1.
+                </p>
+                <p className="announce-actions">
+                  <span>✅ Ya está</span>
+                  <span>🔁 Repetir</span>
+                  <span>🐢 Más lento</span>
+                </p>
+              </div>
+            </article>
+          </div>
+          <ul className="feature-cols">
+            {FEATURES.map((item, i) => (
+              <li key={item.title} data-reveal style={{ ['--d' as string]: `${i * 90}ms` }}>
                 <h3>{item.title}</h3>
                 <p>{item.text}</p>
               </li>
             ))}
-          </ol>
-
-          <div className="how">
-            <div className="how-copy">
-              <h3 className="how-title" data-reveal>
-                De la página a tus manos
-              </h3>
-              <ol className="how-steps">
-                {STEPS.map((step, i) => (
-                  <li key={step.title} data-reveal style={{ ['--d' as string]: `${i * 120}ms` }}>
-                    <span className="how-num" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <h4>{step.title}</h4>
-                      <p>{step.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="how-demo" data-reveal>
-              <FretDemo />
-            </div>
-          </div>
+          </ul>
         </section>
 
-        <section className="access" id="accesible" aria-labelledby="access-title">
-          <div className="access-inner">
-            <header className="section-head" data-reveal>
-              <span className="piece-number" aria-hidden="true">
-                2
-              </span>
-              <h2 id="access-title">Para aprender sin ver</h2>
+        {/* ───── Celebración (oscura) ───── */}
+        <section className="section night" data-tone="night" aria-labelledby="noche-title">
+          <div className="night-inner">
+            <ScoreRing />
+            <div className="night-copy" data-reveal>
+              <p className="eyebrow">Al terminar</p>
+              <h2 id="noche-title">Cada práctica, celebrada.</h2>
               <p>
-                No es una versión adaptada: es la misma lección para todas las personas. Quien no ve la escucha; quien ve
-                también puede seguir la partitura y el diapasón.
+                «Práctica completada a 75 % de velocidad. ¡Bien hecho!» Tu avance queda en tu ruta para seguir mañana
+                donde lo dejaste.
               </p>
-            </header>
-
-            <div className="access-grid">
-              <ul className="access-list">
-                {ACCESS.map((item, i) => (
-                  <li key={item.title} data-reveal style={{ ['--d' as string]: `${i * 100}ms` }}>
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
-                    {item.keys && (
-                      <dl className="keys">
-                        {item.keys.map(([key, action]) => (
-                          <div key={key}>
-                            <dt>
-                              <kbd>{key}</kbd>
-                            </dt>
-                            <dd>{action}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div className="access-demo" data-reveal>
-                <VoiceDemo />
-              </div>
+              <p className="night-fine">Acompañamiento, no examen: MiGui corrige con respeto y te da el siguiente paso.</p>
             </div>
+            <GuitarPlayer className="night-player" />
           </div>
         </section>
 
-        <section className="faq" id="preguntas" aria-labelledby="faq-title">
+        {/* ───── Para todas las personas ───── */}
+        <section className="section" data-tone="cool" aria-labelledby="todas-title">
           <header className="section-head" data-reveal>
-            <span className="piece-number" aria-hidden="true">
-              3
-            </span>
-            <h2 id="faq-title">Preguntas frecuentes</h2>
+            <p className="eyebrow">Para todas las personas</p>
+            <h2 id="todas-title">
+              Funciona con tu lector.
+              <br />Y sin él también.
+            </h2>
+            <p className="section-lede">No es una versión adaptada: es la misma lección para quien ve y para quien no.</p>
           </header>
-          <div className="faq-list">
-            {FAQ.map((item) => (
-              <details key={item.q} data-reveal>
+          <Marquee />
+          <ul className="trust">
+            <li data-reveal>
+              <h3>Sin instalar nada</h3>
+              <p>Abre MiGui en el navegador de tu teléfono o tu computadora.</p>
+            </li>
+            <li data-reveal style={{ ['--d' as string]: '100ms' }}>
+              <h3>Tus lecciones, privadas</h3>
+              <p>Cada archivo vive en una carpeta de tu cuenta. Nadie más lo abre.</p>
+            </li>
+            <li data-reveal style={{ ['--d' as string]: '200ms' }}>
+              <h3>La cámara no guarda nada</h3>
+              <p>Solo se enciende si tú la activas, y no guarda imágenes ni video.</p>
+            </li>
+          </ul>
+        </section>
+
+        {/* ───── Ruta Suzuki ───── */}
+        <section className="section" id="ruta" data-tone="warm" aria-labelledby="ruta-title">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">Tu ruta Suzuki</p>
+            <h2 id="ruta-title">
+              Paso a paso.
+              <br />
+              Práctica a práctica.
+            </h2>
+            <p className="section-lede">Basada en el libro 1 de Suzuki Guitar. Escuchar primero, un paso pequeño, repetir con alegría.</p>
+          </header>
+          <ol className="route">
+            {ROUTE.map((item, i) => (
+              <li key={item.title} className={`route-card${item.featured ? ' is-featured' : ''}`} data-reveal style={{ ['--d' as string]: `${i * 110}ms` }}>
+                <p className="route-level">
+                  <span>Nivel {i + 1}</span>
+                  {item.level}
+                </p>
+                <h3>{item.title}</h3>
+                <p className="route-text">{item.text}</p>
+                <button type="button" className={`btn ${item.featured ? 'btn-brand' : 'btn-ghost'} route-btn`} onClick={onStart}>
+                  Practicar<span className="sr-only"> {item.title}</span>
+                </button>
+                <ul>
+                  {item.items.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* ───── Preguntas ───── */}
+        <section className="section faq" id="preguntas" data-tone="cool" aria-labelledby="faq-title">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">Preguntas</p>
+            <h2 id="faq-title">
+              Antes de
+              <br />
+              afinar.
+            </h2>
+          </header>
+          <div className="faq-list" data-reveal>
+            {FAQ.map((item, i) => (
+              <details key={item.q} open={i === 0}>
                 <summary>
                   <h3>{item.q}</h3>
                   <span className="faq-mark" aria-hidden="true" />
@@ -277,25 +388,50 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           </div>
         </section>
 
-        <section className="coda" aria-labelledby="coda-title">
-          <p className="coda-fine" aria-hidden="true">
-            Fine
-          </p>
-          <h2 id="coda-title">Tu primera nota te espera</h2>
-          <div className="coda-actions">
-            <a className="btn-ink" href="#leccion">
-              Subir mi lección
-            </a>
-            <button type="button" className="btn-paper" onClick={onStart}>
-              Probar la práctica de ejemplo
-            </button>
+        {/* ───── Final: subir lección ───── */}
+        <section className="section final" data-tone="warm" aria-labelledby="final-title">
+          <p className="eyebrow">Tu primera nota</p>
+          <h2 id="final-title">
+            Tu primera nota
+            <br />
+            <span className="final-mark">te espera</span>.
+          </h2>
+          <p className="section-lede">Sube la página que quieres aprender, o empieza con una práctica de ejemplo.</p>
+          <div className="final-drop" id="leccion" tabIndex={-1}>
+            <LessonDrop onUploaded={onUploaded} />
           </div>
+          <button type="button" className="btn btn-ghost btn-lg" onClick={onStart}>
+            Probar la práctica de ejemplo
+          </button>
         </section>
       </main>
 
-      <footer className="colophon">
-        <p>MiGui · Guitarra accesible, nota a nota.</p>
-        <p>Inspirado en el método Suzuki. MiGui no está afiliado a Suzuki ni a sus editoriales.</p>
+      <footer className="foot">
+        <div className="foot-brand">
+          <a className="brand" href="#inicio" aria-label="MiGui, inicio">
+            <LogoMark />
+            <span aria-hidden="true">
+              mi<b>gui</b>
+            </span>
+          </a>
+          <p>Guitarra accesible, nota a nota.</p>
+        </div>
+        <nav aria-label="Producto">
+          <h2>Producto</h2>
+          <a href="#como">Cómo funciona</a>
+          <a href="#nota">La práctica</a>
+          <a href="#ruta">Ruta Suzuki</a>
+          <a href="#preguntas">Preguntas</a>
+        </nav>
+        <nav aria-label="Empezar">
+          <h2>Empezar</h2>
+          <a href="#leccion">Subir mi lección</a>
+          <a href="#practica">Práctica de ejemplo</a>
+        </nav>
+        <p className="foot-legal">
+          © 2026 MiGui. Hecho en El Salvador. Inspirado en el método Suzuki; MiGui no está afiliado a Suzuki ni a sus
+          editoriales.
+        </p>
       </footer>
     </div>
   )

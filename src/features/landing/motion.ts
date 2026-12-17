@@ -15,24 +15,16 @@ export function useReducedMotion(): boolean {
 }
 
 /** Avanza un índice en bucle mientras el elemento está en pantalla y se permite el movimiento. */
-export function useCycle(length: number, ms: number, target: RefObject<Element | null>): number {
+export function useCycle(length: number, ms: number, target: RefObject<Element | null>, enabled = true): number {
   const reduced = useReducedMotion()
   const [index, setIndex] = useState(0)
-  const [visible, setVisible] = useState(false)
+  const visible = useVisible(target, 0.2)
 
   useEffect(() => {
-    const element = target.current
-    if (!element) return
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.2 })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [target])
-
-  useEffect(() => {
-    if (reduced || !visible) return
+    if (reduced || !visible || !enabled) return
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % length), ms)
     return () => window.clearInterval(timer)
-  }, [length, ms, reduced, visible])
+  }, [enabled, length, ms, reduced, visible])
 
   return index
 }
@@ -61,4 +53,56 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
       container.classList.remove('can-reveal')
     }
   }, [reduced, root])
+}
+
+/** true mientras el elemento está en pantalla. */
+export function useVisible(target: RefObject<Element | null>, threshold = 0.2): boolean {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const element = target.current
+    if (!element) return
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [target, threshold])
+  return visible
+}
+
+/** true desde la primera vez que el elemento entra en pantalla. */
+export function useInView(target: RefObject<Element | null>, threshold = 0.2): boolean {
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const element = target.current
+    if (!element) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        setSeen(true)
+        observer.disconnect()
+      },
+      { threshold },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [target, threshold])
+  return seen
+}
+
+/** Marca en el contenedor qué sección se ve, para que el fondo cambie de color con el scroll. */
+export function useSectionTone(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const container = root.current
+    if (!container) return
+    const sections = Array.from(container.querySelectorAll<HTMLElement>('[data-tone]'))
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) container.dataset.activeTone = (entry.target as HTMLElement).dataset.tone
+        }
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    )
+    sections.forEach((section) => observer.observe(section))
+    return () => observer.disconnect()
+  }, [root])
 }

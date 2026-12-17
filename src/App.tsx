@@ -50,7 +50,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    document.title = view === 'inicio' ? 'MiGui · Cualquiera puede aprender guitarra' : 'MiGui · Práctica guiada'
+    document.title = view === 'inicio' ? 'MiGui · Aprende guitarra nota a nota' : 'MiGui · Práctica guiada'
   }, [view])
 
   if (view === 'inicio') {
