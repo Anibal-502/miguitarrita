@@ -1,3 +1,5 @@
+import type React from 'react'
+
 /** Ilustraciones de la portada. Todas son decorativas: el texto de cada sección dice lo mismo. */
 
 export interface FretSpot {
@@ -176,5 +178,71 @@ export function LogoMark() {
       <path d="M16 26c-5-4.2-8.4-9.2-8.4-14 0-2.9 3.6-5 8.4-5s8.4 2.1 8.4 5c0 4.8-3.4 9.8-8.4 14z" fill="#fff" />
       <path d="M12 12.5h8M12 15.8h8" stroke="var(--brand)" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
+  )
+}
+
+/** Marca de sección como en una partitura: número de pieza y tempo. */
+export function Eyebrow({ n, tempo, children }: { n: number; tempo: string; children: React.ReactNode }) {
+  return (
+    <p className="eyebrow">
+      <span className="eyebrow-n" aria-hidden="true">
+        No. {n}
+      </span>
+      <span className="tempo" aria-hidden="true">
+        {tempo}
+      </span>
+      {children}
+    </p>
+  )
+}
+
+/** Separador entre secciones: un compás de pentagrama con clave y barra final. */
+export function StaffDivider() {
+  return (
+    <div className="staff-divider" aria-hidden="true">
+      <span className="staff-divider-clef">𝄞</span>
+      <span className="staff-divider-time">
+        <b>4</b>
+        <b>4</b>
+      </span>
+      <span className="staff-divider-bar" />
+    </div>
+  )
+}
+
+/** Posición en el pentagrama (0 = línea de arriba, 8 = línea de abajo, en medios espacios). */
+const FLOW = [
+  { y: 6, d: 0 },
+  { y: 4, d: 0.7 },
+  { y: 5, d: 1.4 },
+  { y: 2, d: 2.1 },
+  { y: 3, d: 2.8 },
+  { y: 1, d: 3.5 },
+  { y: 4, d: 4.2 },
+  { y: 7, d: 4.9 },
+]
+
+/** El arte del hero: una persona toca sobre un pentagrama y las notas salen de su guitarra. */
+export function HeroScore() {
+  return (
+    <div className="hero-score" aria-hidden="true">
+      <span className="hero-clef">𝄞</span>
+      <div className="hero-staff">
+        {FLOW.map((note, i) => (
+          <span key={i} className="flow-note" style={{ ['--y' as string]: note.y, ['--d' as string]: `${note.d}s` }}>
+            <i />
+          </span>
+        ))}
+      </div>
+      <div className="hero-spot" />
+      <GuitarPlayer className="hero-player" />
+      <p className="hero-annot">
+        <span>2ª cuerda · traste 1</span>
+        <b>dedo 1</b>
+      </p>
+      <p className="hero-dyn">
+        <i>mf</i>
+      </p>
+    </div>
   )
 }

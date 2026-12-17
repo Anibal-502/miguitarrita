@@ -2412,3 +2412,347 @@ details[open] .faq-mark::after {
 .landing .night {
   position: relative;
 }
+
+/* ═════════ Estilo partitura y hero protagonista ═════════ */
+
+.landing {
+  --serif: 'Bodoni Moda', 'Bodoni 72', Didot, 'Times New Roman', serif;
+  --music: 'Noto Music', 'Segoe UI Symbol', 'Apple Symbols', serif;
+}
+
+/* Titulares grabados como en una partitura impresa */
+.landing .hero-title,
+.landing .section-head h2,
+.landing .final h2,
+.landing .night h2,
+.landing .ba-title,
+.landing .spot-big,
+.landing .ring-value,
+.landing .step h3,
+.landing .route-card h3,
+.landing .feature-card h3,
+.landing .trust h3,
+.landing .spot-card-q {
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.landing .section-head h2 em,
+.landing .final h2 em {
+  font-style: italic;
+  color: var(--brand);
+}
+
+/* Marca de sección: número de pieza, tempo y tema */
+.landing .eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.7rem;
+}
+
+.landing .eyebrow-n {
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.landing .tempo {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--brand);
+}
+
+.landing .night .eyebrow-n {
+  color: #f5f5f5;
+}
+
+/* Separador: un compás con clave, 4/4 y barra final */
+.staff-divider {
+  position: relative;
+  width: var(--measure);
+  height: 49px;
+  margin: clamp(1.5rem, 4vw, 3rem) auto 0;
+}
+
+.staff-divider::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(10, 10, 10, 0.4) 0 1px, transparent 1px 12px);
+  mask-image: linear-gradient(90deg, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent);
+}
+
+.staff-divider-clef {
+  position: absolute;
+  left: 0.3rem;
+  top: -20px;
+  font-family: var(--music);
+  font-size: 76px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.staff-divider-time {
+  position: absolute;
+  left: 4.3rem;
+  top: -3px;
+  display: grid;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 0.92;
+}
+
+.staff-divider-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 49px;
+  background: var(--ink);
+}
+
+.landing .section {
+  padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(3.5rem, 8vw, 6rem);
+}
+
+.landing .night {
+  margin-top: clamp(3rem, 6vw, 5rem);
+  padding: clamp(4.5rem, 9vw, 7rem) 0;
+}
+
+/* Hero en dos columnas: el texto y la persona tocando */
+.landing .hero {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: clamp(1rem, 4vw, 3rem);
+  min-height: min(52rem, calc(100vh - 5rem));
+  padding: clamp(2rem, 5vw, 3.5rem) 0 clamp(2rem, 5vw, 4rem);
+  text-align: left;
+}
+
+.landing .hero-title {
+  align-items: flex-start;
+  margin-top: 1.4rem !important;
+  font-size: clamp(2.8rem, 5.4vw, 5.4rem);
+  line-height: 0.95;
+}
+
+.landing .hero-line {
+  white-space: nowrap;
+}
+
+.landing .hero-word {
+  font-style: italic;
+  margin: 0.08em 0 0.1em -0.05em;
+  padding: 0.02em 0.22em 0.1em;
+}
+
+.landing .hero-lede {
+  margin: 1.8rem 0 0 !important;
+  max-width: 32rem;
+}
+
+.landing .hero-cta {
+  justify-content: flex-start;
+}
+
+.hero-score {
+  position: relative;
+  aspect-ratio: 1 / 1.02;
+  isolation: isolate;
+}
+
+.hero-spot {
+  position: absolute;
+  inset: 8% 6% 10% 8%;
+  border-radius: 50%;
+  background: #f4f4f4;
+  border: 2px solid var(--ink);
+  z-index: 0;
+}
+
+.hero-spot::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  border: 1px dashed rgba(200, 16, 46, 0.55);
+  animation: spin 60s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.hero-staff {
+  position: absolute;
+  left: -8%;
+  right: -14%;
+  top: 30%;
+  height: 97px;
+  z-index: 1;
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 1.5px, transparent 1.5px 24px);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 86%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 86%, transparent);
+}
+
+.hero-clef {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: calc(30% - 46px);
+  font-family: var(--music);
+  font-size: 150px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.flow-note {
+  position: absolute;
+  left: 58%;
+  top: calc(var(--y) * 12px - 6px);
+  width: 18px;
+  height: 13px;
+  opacity: 0;
+  animation: flow 5.6s linear var(--d) infinite;
+}
+
+.flow-note i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  rotate: -20deg;
+}
+
+.flow-note::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  width: 1.6px;
+  height: 40px;
+  background: var(--ink);
+}
+
+.flow-note:nth-child(3n + 2) i {
+  background: var(--brand);
+}
+
+.flow-note:nth-child(3n + 2)::after {
+  background: var(--brand);
+}
+
+@keyframes flow {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(0.6);
+  }
+  10% {
+    opacity: 1;
+    transform: translateX(20px) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(300px);
+  }
+}
+
+.hero-player {
+  position: relative;
+  z-index: 2;
+  width: 96%;
+  margin: 14% 0 0 2%;
+}
+
+.hero-annot {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: 4%;
+  display: grid;
+  justify-items: end;
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--brand);
+  rotate: -5deg;
+}
+
+.hero-annot span {
+  font-size: 1.15rem;
+}
+
+.hero-annot b {
+  padding: 0.05rem 0.7rem;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  font-size: 1.3rem;
+}
+
+.hero-dyn {
+  position: absolute;
+  z-index: 3;
+  left: 2%;
+  bottom: 6%;
+  font-family: var(--serif);
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.demo-stage {
+  max-width: 58rem;
+  margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+  .landing .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .hero-score {
+    max-width: 30rem;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-staff {
+    height: 73px;
+    background: repeating-linear-gradient(to bottom, var(--ink) 0 1.2px, transparent 1.2px 18px);
+  }
+  .hero-clef {
+    font-size: 112px;
+    top: calc(30% - 34px);
+  }
+  .flow-note {
+    top: calc(var(--y) * 9px - 6px);
+  }
+  .hero-annot span {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .landing .hero-line {
+    white-space: normal;
+  }
+}
