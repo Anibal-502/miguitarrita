@@ -16,7 +16,7 @@
   --warn: #9a5b00;
   --warn-soft: #fff1d1;
   --night: #0a0a0a;
-  --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --font: Inter, 'Segoe UI', system-ui, sans-serif;
   --measure: min(70rem, 100% - 2 * clamp(1.1rem, 5vw, 3rem));
   --radius: 1.6rem;
   --shadow: 0 1px 0 rgba(10, 10, 10, 0.04), 0 24px 60px -30px rgba(0, 0, 0, 0.35);
@@ -245,7 +245,7 @@
 .landing .eyebrow {
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -653,14 +653,10 @@
 
 .hero-demo-neck {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1rem 0.4rem;
-}
-
-.hero-demo-neck .mini-fret {
-  max-width: 25rem;
+  padding: 0.6rem 1rem 0.4rem;
 }
 
 .hero-demo-now {
@@ -740,185 +736,162 @@
   .hero-demo-neck {
     grid-template-columns: 1fr;
   }
-  .hero-demo-neck .mini-fret {
-  max-width: 25rem;
-}
 
-.hero-demo-now {
+  .hero-demo-now {
     display: none;
   }
 }
 
-/* ───────── Diapasón mini ───────── */
+/* ───────── Diapasón y manos de la práctica, dentro de las demostraciones ───────── */
 
-.mini-fret {
+.landing .fretboard,
+.landing .hands {
+  --mark: var(--brand);
+  --text: var(--font);
+}
+
+.landing .fretboard svg {
+  height: clamp(10.5rem, 17vw, 13rem);
+  /* La bola puede saltar por encima del cuadro; el mástil se corta a los lados. */
+  overflow: visible;
+  clip-path: inset(-1.5rem 0 0 0);
+}
+
+.landing .fb-legend {
+  display: none;
+}
+
+.landing .hand-svg {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* ───────── La persona que toca, a línea limpia ───────── */
+
+.guitarist {
+  --pen: var(--ink);
+  --sheet: #fff;
+
   width: 100%;
   height: auto;
   display: block;
   overflow: visible;
 }
 
-.mini-fret-string.is-on {
-  stroke: var(--brand-bright);
+.guitarist path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.mini-fret-ghost {
+.pen-paper {
+  fill: var(--sheet);
+}
+
+.pen-line {
   fill: none;
-  stroke: #d9d9d9;
-  stroke-width: 1.5;
-  stroke-dasharray: 3 3;
-  opacity: 0.7;
+  stroke: var(--pen);
+  stroke-width: 3.6;
 }
 
-.mini-fret-dot {
-  transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+.pen-line.is-fine {
+  stroke-width: 2.4;
 }
 
-.mini-fret-halo {
-  fill: var(--brand-bright);
-  opacity: 0.25;
-  animation: halo 1.4s ease-out infinite;
-  transform-origin: center;
-  transform-box: fill-box;
+.pen-solid {
+  fill: var(--pen);
 }
 
-.mini-fret-mark {
-  fill: var(--brand-bright);
-  stroke: #fff;
-  stroke-width: 2;
-}
-
-.mini-fret-mark.is-open {
-  fill: #fff;
-  stroke: var(--brand-bright);
-  stroke-width: 3;
-}
-
-.mini-fret-dot text {
-  font: 800 11px var(--font);
-  fill: #fff;
-}
-
-.mini-fret-dot .is-open + text {
+.is-red > .pen-paper {
   fill: var(--brand);
 }
 
-@keyframes halo {
-  from {
-    transform: scale(0.7);
-    opacity: 0.5;
-  }
-  to {
-    transform: scale(1.6);
-    opacity: 0;
-  }
+.pen-band {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 13;
 }
 
-/* ───────── Ilustración de la persona ───────── */
+.pen-band.is-edge {
+  stroke: var(--sheet);
+  stroke-width: 19;
+}
 
-.player {
-  width: 100%;
-  height: auto;
-  display: block;
+.player-string {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.6;
+}
+
+.player-string.is-on {
+  stroke: var(--brand);
+  stroke-width: 3.6;
+  animation: pluck-string 1.2s ease-out infinite;
+}
+
+@keyframes pluck-string {
+  0%,
+  42%,
+  100% {
+    translate: 0 0;
+  }
+  48%,
+  60%,
+  72% {
+    translate: 0.6px 1.8px;
+  }
+  54%,
+  66% {
+    translate: -0.6px -1.8px;
+  }
 }
 
 .player-strum {
-  transform-origin: 220px 138px;
+  transform-origin: 300px 512px;
   animation: strum 1.2s ease-in-out infinite;
-}
-
-.player-waves path {
-  animation: wave 1.8s ease-out infinite;
-  opacity: 0;
-}
-
-.player-waves path:nth-child(2) {
-  animation-delay: 0.3s;
-}
-
-.player-waves path:nth-child(3) {
-  animation-delay: 0.6s;
-}
-
-.player-notes text {
-  animation: float-note 3.6s ease-in infinite;
-  opacity: 0;
-}
-
-.player-notes text:nth-child(2) {
-  animation-delay: 1.2s;
-}
-
-.player-notes text:nth-child(3) {
-  animation-delay: 2.4s;
-}
-
-.player-screen-dot {
-  animation: screen-dot 5.4s steps(1) infinite;
-}
-
-.player-track rect {
-  stroke: #22c55e;
-  animation: track 2.4s ease-in-out infinite;
 }
 
 @keyframes strum {
   50% {
-    rotate: 7deg;
+    rotate: 4deg;
   }
 }
 
-@keyframes wave {
-  0% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    translate: 6px 0;
+.player-head {
+  transform-origin: 432px 300px;
+  animation: nod 4.8s ease-in-out infinite;
+}
+
+@keyframes nod {
+  50% {
+    rotate: 2.5deg;
   }
 }
 
-@keyframes float-note {
-  0% {
-    opacity: 0;
-    translate: 0 10px;
-  }
+.player-foot {
+  transform-origin: 470px 840px;
+  animation: tap 1.2s ease-in-out infinite;
+}
+
+@keyframes tap {
   25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    translate: 14px -36px;
-  }
-}
-
-@keyframes screen-dot {
-  0% {
-    transform: translate(340px, 172px);
-  }
-  16% {
-    transform: translate(357px, 181px);
-  }
-  33% {
-    transform: translate(339px, 181px);
+    rotate: -4deg;
   }
   50% {
-    transform: translate(332px, 181px);
+    rotate: 0deg;
   }
-  66% {
-    transform: translate(375px, 190px);
-  }
-  83% {
-    transform: translate(332px, 190px);
-  }
+}
+
+.player-track rect {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 8;
+  stroke-dasharray: 30 16;
+  animation: track 2.4s ease-in-out infinite;
 }
 
 @keyframes track {
   50% {
-    opacity: 0.55;
+    opacity: 0.45;
   }
 }
 
@@ -1215,6 +1188,18 @@
   transition: background 0.3s, scale 0.3s;
 }
 
+.staff-note::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 2.2rem;
+  background: inherit;
+  rotate: 20deg;
+  transform-origin: top;
+}
+
 .staff-note.is-on {
   background: var(--brand-bright);
   scale: 1.35;
@@ -1272,13 +1257,14 @@
 .cam-frame {
   position: relative;
   border-radius: 0.9rem;
-  background: linear-gradient(160deg, #2a2a2a, #0d0d0d);
-  padding: 1.6rem 1rem 0.6rem;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 1.8rem 1rem 0.6rem;
   overflow: hidden;
 }
 
-.cam-frame .player {
-  max-width: 22rem;
+.cam-frame .guitarist {
+  max-width: 17rem;
   margin: 0 auto;
 }
 
@@ -1288,14 +1274,14 @@
   left: 0.8rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #ff8a98;
+  color: var(--brand);
 }
 
 .cam-corner {
   position: absolute;
   width: 1.4rem;
   height: 1.4rem;
-  border: 2px solid rgba(255, 255, 255, 0.6);
+  border: 2px solid var(--ink);
 }
 
 .cam-corner.tl {
@@ -1363,12 +1349,24 @@
 }
 
 .spot-big {
-  font-size: clamp(6rem, 17vw, 12rem);
+  font-size: clamp(5rem, 11vw, 9rem);
   font-weight: 800;
   letter-spacing: -0.07em;
   line-height: 0.9;
   margin: 0.3rem 0 1.2rem !important;
   animation: word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.spot-now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.spot-now .hands {
+  max-width: 22rem;
+  justify-self: end;
 }
 
 .spot-rows {
@@ -1613,8 +1611,10 @@
   color: #9a9a9a !important;
 }
 
-.night-player {
-  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.5));
+.landing .night-player {
+  /* La misma lámina en negativo: tiza sobre pizarra. */
+  --pen: #f2f2f2;
+  --sheet: #0a0a0a;
 }
 
 .ring {
@@ -1671,7 +1671,7 @@
   .night-inner {
     grid-template-columns: auto 1fr;
   }
-  .night-player {
+  .landing .night-player {
     display: none;
   }
 }
@@ -2230,11 +2230,10 @@ details[open] .faq-mark::after {
 /* ═════════ Estilo partitura y hero protagonista ═════════ */
 
 .landing {
-  --serif: 'Bodoni Moda', 'Bodoni 72', Didot, 'Times New Roman', serif;
   --music: 'Noto Music', 'Segoe UI Symbol', 'Apple Symbols', serif;
 }
 
-/* Titulares grabados como en una partitura impresa */
+/* Titulares modernos: Inter gruesa y apretada */
 .landing .hero-title,
 .landing .section-head h2,
 .landing .final h2,
@@ -2248,9 +2247,8 @@ details[open] .faq-mark::after {
 .landing .feature-card h3,
 .landing .trust h3,
 .landing .spot-card-q {
-  font-family: var(--serif);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-weight: 750;
+  letter-spacing: -0.042em;
 }
 
 .landing .section-head h2 em,
@@ -2268,7 +2266,6 @@ details[open] .faq-mark::after {
 }
 
 .landing .eyebrow-n {
-  font-family: var(--serif);
   font-weight: 800;
   font-size: 1rem;
   letter-spacing: 0;
@@ -2277,7 +2274,6 @@ details[open] .faq-mark::after {
 }
 
 .landing .tempo {
-  font-family: var(--serif);
   font-style: italic;
   font-weight: 600;
   font-size: 1.15rem;
@@ -2313,8 +2309,8 @@ details[open] .faq-mark::after {
 .landing .hero-title {
   align-items: flex-start;
   margin-top: 1.4rem !important;
-  font-size: clamp(2.8rem, 5.4vw, 5.4rem);
-  line-height: 0.95;
+  font-size: clamp(2.5rem, 4.9vw, 4.9rem);
+  line-height: 1.02;
 }
 
 .landing .hero-line {
@@ -2829,10 +2825,11 @@ details[open] .faq-mark::after {
   padding: 0.6rem 0;
   border-radius: 1.1rem;
   overflow: hidden;
+  border: 2px solid var(--ink);
   background:
-    linear-gradient(90deg, transparent 4.2rem, #f2f2f2 4.2rem 4.6rem, transparent 4.6rem),
-    repeating-linear-gradient(90deg, transparent 0 8.9rem, #6d6d6d 8.9rem 9.05rem) 4.6rem 0 no-repeat,
-    linear-gradient(#1f1b1b, #0a0a0a);
+    linear-gradient(90deg, transparent 4.2rem, var(--ink) 4.2rem 4.6rem, transparent 4.6rem),
+    repeating-linear-gradient(90deg, transparent 0 8.9rem, #8a8a8a 8.9rem 9.05rem) 4.6rem 0 no-repeat,
+    #fff;
 }
 
 .landing .string-btn {
@@ -2844,18 +2841,18 @@ details[open] .faq-mark::after {
   padding: 0 1rem 0 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .string-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(200, 16, 46, 0.12);
 }
 
 .landing .string-btn:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--brand);
   outline-offset: -4px;
   border-radius: 0.8rem;
 }
@@ -2867,7 +2864,8 @@ details[open] .faq-mark::after {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid var(--ink);
+  background: #fff;
   font-weight: 800;
 }
 
@@ -2875,12 +2873,18 @@ details[open] .faq-mark::after {
 .string-btn:active .string-n {
   background: var(--brand);
   border-color: var(--brand);
+  color: #fff;
+}
+
+.string-btn:hover .string-line,
+.string-btn:active .string-line {
+  background: var(--brand);
 }
 
 .string-line {
   height: var(--w);
   border-radius: 9px;
-  background: linear-gradient(#fff, #b9b1a6);
+  background: #3a3a3a;
 }
 
 .string-name {
@@ -2888,7 +2892,8 @@ details[open] .faq-mark::after {
   padding: 0.15rem 0.7rem;
   margin-left: 0.6rem;
   border-radius: 999px;
-  background: #0a0a0a;
+  border: 2px solid var(--ink);
+  background: #fff;
   font-size: 0.92rem;
   font-weight: 700;
   text-align: center;

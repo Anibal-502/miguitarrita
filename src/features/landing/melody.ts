@@ -1,6 +1,9 @@
-import type { FretSpot } from './Art'
+import type { Finger, StringNumber } from '../../core/types'
 
-export interface DemoNote extends FretSpot {
+export interface DemoNote {
+  string: StringNumber
+  fret: number
+  finger: Finger
   name: string
   /** Altura MIDI, para que suene con el sintetizador de la práctica. */
   pitch: number

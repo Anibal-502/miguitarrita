@@ -38,7 +38,7 @@ async function fileFromLink(raw: string): Promise<File> {
 }
 
 /** La barra central del hero: pegar un enlace o subir el archivo de la lección. */
-export function LessonDrop({ onUploaded }: { onUploaded: (fileName: string) => void }) {
+export function LessonDrop({ onUploaded }: { onUploaded: (documentId: number) => void }) {
   const ids = { link: useId(), file: useId(), rights: useId(), help: useId(), status: useId() }
   const fileInput = useRef<HTMLInputElement>(null)
   const [link, setLink] = useState('')
@@ -87,7 +87,7 @@ export function LessonDrop({ onUploaded }: { onUploaded: (fileName: string) => v
       setState({ kind: 'working', message: 'Guardando en tu espacio privado…' })
       const saved = await uploadDocument(chosen)
       setState({ kind: 'idle' })
-      onUploaded(saved.file_name)
+      onUploaded(saved.id)
     } catch (error) {
       setState({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo subir la lección.' })
     }
