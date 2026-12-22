@@ -196,20 +196,6 @@ export function Eyebrow({ n, tempo, children }: { n: number; tempo: string; chil
   )
 }
 
-/** Separador entre secciones: un compás de pentagrama con clave y barra final. */
-export function StaffDivider() {
-  return (
-    <div className="staff-divider" aria-hidden="true">
-      <span className="staff-divider-clef">𝄞</span>
-      <span className="staff-divider-time">
-        <b>4</b>
-        <b>4</b>
-      </span>
-      <span className="staff-divider-bar" />
-    </div>
-  )
-}
-
 /** Posición en el pentagrama (0 = línea de arriba, 8 = línea de abajo, en medios espacios). */
 const FLOW = [
   { y: 6, d: 0 },
@@ -236,12 +222,23 @@ export function HeroScore() {
       </div>
       <div className="hero-spot" />
       <GuitarPlayer className="hero-player" />
-      <p className="hero-annot">
-        <span>2ª cuerda · traste 1</span>
-        <b>dedo 1</b>
+      <span className="hero-pick">
+        <LogoMark />
+      </span>
+      <p className="hero-card hero-card-ok">
+        <span className="hero-card-icon">✓</span>
+        <span>
+          <strong>Correcto</strong>
+          <small>Dedo 1 en el traste 1</small>
+        </span>
       </p>
-      <p className="hero-dyn">
-        <i>mf</i>
+      <p className="hero-card hero-card-next">
+        <span className="hero-card-icon is-brand">♪</span>
+        <span>
+          <strong>Después: Si</strong>
+          <small>Cuerda 2 al aire</small>
+          <i className="hero-card-bar" />
+        </span>
       </p>
     </div>
   )

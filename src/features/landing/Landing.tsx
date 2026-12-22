@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eyebrow, GuitarPlayer, HeroScore, LogoMark, StaffDivider } from './Art'
+import { Eyebrow, GuitarPlayer, HeroScore, LogoMark } from './Art'
 import { HeroDemo } from './HeroDemo'
 import { LessonDrop } from './LessonDrop'
-import { useReducedMotion, useReveal, useSectionTone } from './motion'
+import { usePointerDepth, useReducedMotion, useReveal, useSectionTone } from './motion'
 import { BeforeAfter, Marquee, NoteSpotlight, ScoreRing, Steps } from './Sections'
+import { StringGame } from './StringGame'
 import './landing.css'
 
 interface LandingProps {
@@ -14,6 +15,18 @@ interface LandingProps {
 }
 
 const ROTATING = ['nota a nota', 'a tu ritmo', 'sin mirar']
+
+const TRUST = [
+  { icon: '♪', title: 'Gratis', text: 'sin instalar nada' },
+  { icon: '✓', title: 'Privado', text: 'solo para ti' },
+  { icon: 'Aa', title: 'Accesible', text: 'con lector o teclado' },
+]
+
+const FINAL_POINTS = [
+  'Un PDF o una foto de la página.',
+  'Revisas y corriges cada nota antes de practicar.',
+  'Se guarda en privado, solo para ti.',
+]
 
 const FEATURES = [
   { title: 'Todo con el teclado', text: 'Espacio, flechas, N y R. Sin ratón y sin mirar la pantalla.' },
@@ -99,7 +112,9 @@ function RotatingWord() {
 export function Landing({ onStart, onUploaded }: LandingProps) {
   const root = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
+  const hero = useRef<HTMLElement>(null)
   useReveal(root)
+  usePointerDepth(hero)
   useSectionTone(root)
 
   useEffect(() => {
@@ -131,6 +146,7 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
         </a>
         <nav aria-label="Secciones" className="nav-links">
           <a href="#prueba">Pruébalo</a>
+          <a href="#cuerdas">Las cuerdas</a>
           <a href="#como">Cómo funciona</a>
           <a href="#nota">La práctica</a>
           <a href="#ruta">Ruta</a>
@@ -147,7 +163,7 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
 
       <main id="inicio">
         {/* ───── Hero ───── */}
-        <section className="hero" data-tone="warm" aria-labelledby="hero-title">
+        <section className="hero panel" ref={hero} data-tone="warm" aria-labelledby="hero-title">
           <div className="hero-copy">
           <p className="eyebrow">
             <span className="tempo">Allegro</span> Hecho en El Salvador · Para personas ciegas y con baja visión
@@ -174,18 +190,23 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
               Escúchalo aquí
             </a>
           </div>
-          <p className="hero-fine">
-            Gratis y en el navegador. Sin instalar nada.
-            <br />
-            Funciona con TalkBack, VoiceOver y el teclado.
-          </p>
-
+          <ul className="hero-trust">
+            {TRUST.map((item) => (
+              <li key={item.title}>
+                <span className="hero-trust-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span>
+                  <strong>{item.title}</strong> <small>{item.text}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
           </div>
           <HeroScore />
         </section>
 
         {/* ───── Pruébalo ───── */}
-        <StaffDivider />
         <section className="section demo" id="prueba" data-tone="warm" aria-labelledby="prueba-title">
           <header className="section-head" data-reveal>
             <Eyebrow n={1} tempo="Moderato">Pruébalo aquí</Eyebrow>
@@ -201,11 +222,28 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           </div>
         </section>
 
-        <StaffDivider />
+        {/* ───── Las seis cuerdas ───── */}
+        <section className="section panel" id="cuerdas" data-tone="warm" aria-labelledby="cuerdas-title">
+          <header className="section-head is-center" data-reveal>
+            <Eyebrow n={2} tempo="A piacere">Tú llevas el ritmo</Eyebrow>
+            <h2 id="cuerdas-title">
+              Si te detienes,
+              <br />
+              MiGui <em>te espera</em>.
+            </h2>
+            <p className="section-lede">
+              Toca la cuerda que te pide. Si es otra, te dice hacia dónde moverte. Sin reloj y sin prisa.
+            </p>
+          </header>
+          <div data-reveal>
+            <StringGame />
+          </div>
+        </section>
+
         {/* ───── Antes / Con MiGui ───── */}
         <section className="section" data-tone="warm" aria-labelledby="antes-title">
           <header className="section-head" data-reveal>
-            <Eyebrow n={2} tempo="Andante">La misma guitarra</Eyebrow>
+            <Eyebrow n={3} tempo="Andante">La misma guitarra</Eyebrow>
             <h2 id="antes-title">
               La misma guitarra.
               <br />
@@ -215,25 +253,24 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           <BeforeAfter />
         </section>
 
-        <StaffDivider />
         {/* ───── Tres pasos ───── */}
         <section className="section" id="como" data-tone="cool" aria-labelledby="como-title">
-          <header className="section-head" data-reveal>
-            <Eyebrow n={3} tempo="Andantino">Tres pasos</Eyebrow>
-            <h2 id="como-title">
-              Así de simple.
-              <br />
-              Tres pasos y a tocar.
-            </h2>
-          </header>
-          <Steps />
+          <Steps>
+            <header className="section-head">
+              <Eyebrow n={4} tempo="Andantino">Tres pasos</Eyebrow>
+              <h2 id="como-title">
+                Así de simple.
+                <br />
+                Tres pasos y a tocar.
+              </h2>
+            </header>
+          </Steps>
         </section>
 
-        <StaffDivider />
         {/* ───── La nota ───── */}
-        <section className="section" id="nota" data-tone="cool" aria-labelledby="nota-title">
+        <section className="section panel" id="nota" data-tone="cool" aria-labelledby="nota-title">
           <header className="section-head" data-reveal>
-            <Eyebrow n={4} tempo="Adagio">El corazón de MiGui</Eyebrow>
+            <Eyebrow n={5} tempo="Adagio">El corazón de MiGui</Eyebrow>
             <h2 id="nota-title">
               Una nota.
               <br />
@@ -247,11 +284,10 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           <NoteSpotlight />
         </section>
 
-        <StaffDivider />
         {/* ───── Qué hace ───── */}
         <section className="section" data-tone="warm" aria-labelledby="hace-title">
           <header className="section-head" data-reveal>
-            <Eyebrow n={5} tempo="Cantabile">Qué hace</Eyebrow>
+            <Eyebrow n={6} tempo="Cantabile">Qué hace</Eyebrow>
             <h2 id="hace-title">
               El maestro paciente que
               <br />
@@ -304,7 +340,7 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           <div className="night-inner">
             <ScoreRing />
             <div className="night-copy" data-reveal>
-              <Eyebrow n={6} tempo="Fortissimo">Al terminar</Eyebrow>
+              <Eyebrow n={7} tempo="Fortissimo">Al terminar</Eyebrow>
               <h2 id="noche-title">Cada práctica, celebrada.</h2>
               <p>
                 «Práctica completada a 75 % de velocidad. ¡Bien hecho!» Tu avance queda en tu ruta para seguir mañana
@@ -316,11 +352,10 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           </div>
         </section>
 
-        <StaffDivider />
         {/* ───── Para todas las personas ───── */}
-        <section className="section" data-tone="cool" aria-labelledby="todas-title">
+        <section className="section panel" data-tone="cool" aria-labelledby="todas-title">
           <header className="section-head" data-reveal>
-            <Eyebrow n={7} tempo="Dolce">Para todas las personas</Eyebrow>
+            <Eyebrow n={8} tempo="Dolce">Para todas las personas</Eyebrow>
             <h2 id="todas-title">
               Funciona con tu lector.
               <br />Y sin él también.
@@ -344,11 +379,10 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           </ul>
         </section>
 
-        <StaffDivider />
         {/* ───── Ruta Suzuki ───── */}
         <section className="section" id="ruta" data-tone="warm" aria-labelledby="ruta-title">
           <header className="section-head" data-reveal>
-            <Eyebrow n={8} tempo="Con moto">Tu ruta Suzuki</Eyebrow>
+            <Eyebrow n={9} tempo="Con moto">Tu ruta Suzuki</Eyebrow>
             <h2 id="ruta-title">
               Paso a paso.
               <br />
@@ -378,11 +412,10 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           </ol>
         </section>
 
-        <StaffDivider />
         {/* ───── Preguntas ───── */}
         <section className="section faq" id="preguntas" data-tone="cool" aria-labelledby="faq-title">
           <header className="section-head" data-reveal>
-            <Eyebrow n={9} tempo="Rubato">Preguntas</Eyebrow>
+            <Eyebrow n={10} tempo="Rubato">Preguntas</Eyebrow>
             <h2 id="faq-title">
               Antes de
               <br />
@@ -402,22 +435,29 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
           </div>
         </section>
 
-        <StaffDivider />
         {/* ───── Final: subir lección ───── */}
         <section className="section final" data-tone="warm" aria-labelledby="final-title">
-          <Eyebrow n={10} tempo="Fine">Tu primera nota</Eyebrow>
-          <h2 id="final-title">
-            Tu primera nota
-            <br />
-            <span className="final-mark">te espera</span>.
-          </h2>
-          <p className="section-lede">Sube la página que quieres aprender, o empieza con una práctica de ejemplo.</p>
+          <div className="final-copy">
+            <Eyebrow n={11} tempo="Fine">Tu primera nota</Eyebrow>
+            <h2 id="final-title">
+              Tu primera nota
+              <br />
+              <span className="final-mark">te espera</span>.
+            </h2>
+            <p className="section-lede">Sube la página que quieres aprender, o empieza con una práctica de ejemplo.</p>
+            <ul className="final-points">
+              {FINAL_POINTS.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <button type="button" className="btn btn-white btn-lg" onClick={onStart}>
+              Probar la práctica de ejemplo
+            </button>
+          </div>
           <div className="final-drop" id="leccion" tabIndex={-1}>
+            <h3>Sube tu lección</h3>
             <LessonDrop onUploaded={onUploaded} />
           </div>
-          <button type="button" className="btn btn-ghost btn-lg" onClick={onStart}>
-            Probar la práctica de ejemplo
-          </button>
         </section>
       </main>
 

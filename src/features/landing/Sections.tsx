@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { guitarSynth } from '../audio/guitarSynth'
 import { GuitarPlayer, MiniFretboard } from './Art'
 import { fingerName, MELODY, noteAt, sayNote } from './melody'
@@ -123,7 +123,7 @@ export function BeforeAfter() {
   )
 }
 
-/* ───────── Tres pasos, con el panel pegado al costado ───────── */
+/* ───────── Tres pasos: el título acompaña y las tarjetas pasan ───────── */
 
 const STEPS = [
   {
@@ -250,7 +250,7 @@ function StepScreen({ step, active }: { step: number; active: boolean }) {
   )
 }
 
-export function Steps() {
+export function Steps({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(0)
   const items = useRef<Array<HTMLLIElement | null>>([])
 
@@ -269,7 +269,18 @@ export function Steps() {
 
   return (
     <div className="steps">
-      <ol className="steps-list" style={{ ['--fill' as string]: `${((active + 1) / STEPS.length) * 100}%` }}>
+      <div className="steps-copy">
+        {children}
+        <ol className="steps-index" aria-hidden="true">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className={i === active ? 'is-active' : i < active ? 'is-past' : ''}>
+              <span>{i < active ? '✓' : i + 1}</span>
+              {step.title}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <ol className="steps-cards">
         {STEPS.map((step, i) => (
           <li
             key={step.title}
@@ -277,33 +288,26 @@ export function Steps() {
               items.current[i] = el
             }}
             data-step={i}
-            className={`step${i === active ? ' is-active' : ''}${i < active ? ' is-past' : ''}`}
+            className={`step-card${i === active ? ' is-active' : ''}`}
           >
-            <span className="step-num" aria-hidden="true">
-              {i + 1}
-            </span>
             <h3>
+              <span className="step-num" aria-hidden="true">
+                {i + 1}
+              </span>
               <span className="sr-only">Paso {i + 1}: </span>
               {step.title}
             </h3>
             <p>{step.text}</p>
+            <StepScreen step={i} active={i === active} />
             <ul className="step-chips">
               {step.chips.map((chip) => (
                 <li key={chip}>{chip}</li>
               ))}
             </ul>
             <p className="step-done">{step.done}</p>
-            <div className="step-inline">
-              <StepScreen step={i} active />
-            </div>
           </li>
         ))}
       </ol>
-      <div className="steps-stage">
-        <div className="steps-sticky" key={active}>
-          <StepScreen step={active} active />
-        </div>
-      </div>
     </div>
   )
 }
