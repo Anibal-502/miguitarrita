@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { guitarSynth } from '../audio/guitarSynth'
-import { MiniFretboard } from './Art'
+import { DemoNeck } from './Art'
 import { fingerName, MELODY, noteAt, sayNote } from './melody'
 import { useReducedMotion } from './motion'
 
@@ -11,10 +11,10 @@ interface Bubble {
 }
 
 const CHIPS = [
-  { id: 'next', icon: '▶', label: 'Siguiente nota' },
-  { id: 'repeat', icon: '🔁', label: 'Repetir' },
-  { id: 'slow', icon: '🐢', label: 'Más lento' },
-  { id: 'finger', icon: '', label: '¿Qué dedo uso?' },
+  { id: 'next', label: 'Siguiente nota' },
+  { id: 'repeat', label: 'Repetir' },
+  { id: 'slow', label: 'Más lento' },
+  { id: 'finger', label: '¿Qué dedo uso?' },
 ] as const
 
 type ChipId = (typeof CHIPS)[number]['id']
@@ -101,7 +101,7 @@ export function HeroDemo() {
             <span className="hero-demo-avatar">1</span>
             <span>
               <strong>Cuerdas al aire</strong>
-              <small>🟢 en práctica</small>
+              <small>en práctica</small>
             </span>
           </div>
           <div className="hero-demo-item">
@@ -135,7 +135,7 @@ export function HeroDemo() {
           </header>
 
           <div className="hero-demo-neck">
-            <MiniFretboard spot={note} upcoming={[noteAt(index + 1)]} />
+            <DemoNeck index={index} />
             <p className="hero-demo-now" aria-hidden="true">
               <span className="hero-demo-note">{note.name}</span>
               <span>{note.fret === 0 ? `Cuerda ${note.string} al aire` : `Cuerda ${note.string} · Traste ${note.fret} · Dedo ${note.finger}`}</span>
@@ -154,7 +154,6 @@ export function HeroDemo() {
           <div className="hero-demo-chips">
             {CHIPS.map((chip) => (
               <button key={chip.id} type="button" className="chip" onClick={() => act(chip.id, chip.label)}>
-                {chip.icon && <span aria-hidden="true">{chip.icon} </span>}
                 {chip.label}
               </button>
             ))}

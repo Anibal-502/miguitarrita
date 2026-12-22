@@ -1,9 +1,9 @@
-/* Mástil limpio en tinta y papel: líneas finas y precisas, una bola negra y círculos de nota. */
+/* Diapasón en perspectiva, en blanco y negro; el rojo solo señala lo que suena. */
 
 .fretboard {
-  --fb-ink: var(--ink, #151413);
-  --fb-paper: var(--paper, #fbf9f4);
-  --fb-soft: var(--ink-soft, #46423c);
+  --fb-ink: var(--ink, #0a0a0a);
+  --fb-paper: var(--paper, #ffffff);
+  --fb-soft: var(--ink-soft, #555555);
 
   margin: 0;
   color: var(--fb-ink);
@@ -12,114 +12,100 @@
 .fretboard svg {
   display: block;
   width: 100%;
-  height: auto;
-  overflow: visible;
+  height: clamp(13.5rem, calc(100vh - 37rem), 26rem);
+  overflow: hidden;
 }
 
-/* Mástil */
+/* Diapasón */
 
 .fb-neck {
-  fill: #fff;
+  fill: #fafafa;
   stroke: var(--fb-ink);
-  stroke-width: 1.6;
+  stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.fb-edge {
-  fill: var(--fb-ink);
-}
-
-.fb-cell {
-  fill: var(--fb-ink);
-  opacity: 0.06;
-  animation: fb-fade-in 0.3s ease-out both;
-}
-
-.fb-inlay {
-  fill: #ece8df;
-}
-
-.fb-fret {
-  stroke: #9b958a;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
+.fb-edge,
 .fb-nut {
   fill: var(--fb-ink);
 }
 
-/* Cuerdas */
-
-.fb-string line {
-  stroke: var(--fb-ink);
-  stroke-opacity: 0.55;
-  stroke-linecap: round;
+.fb-cell {
+  fill: var(--mark, #c8102e);
+  opacity: 0.1;
 }
 
-.fb-string.is-active line {
-  stroke-opacity: 0.95;
+.fb-lane {
+  fill: var(--mark, #c8102e);
+  opacity: 0.16;
 }
 
-.fb-string-label {
-  fill: var(--fb-soft);
-  font: 400 14px var(--text, Georgia, serif);
-  text-anchor: end;
+.fb-inlay {
+  fill: #c4c0c0;
 }
 
-.fb-string.is-active .fb-string-label {
-  fill: var(--fb-ink);
-  font-weight: 700;
+.fb-fret {
+  stroke: #8a8a8a;
+}
+
+.fb-fret.is-active,
+.fb-vibration {
+  stroke: var(--mark, #c8102e);
+}
+
+.fb-string {
+  stroke: #3a3a3a;
 }
 
 .fb-vibration {
   fill: none;
-  stroke: var(--fb-ink);
   stroke-linecap: round;
 }
 
-/* Números de traste debajo del mástil */
-
-.fb-fret-number text {
+.fb-string-label {
   fill: var(--fb-soft);
-  font: 400 16px var(--text, Georgia, serif);
+  font: 500 14px var(--text, sans-serif);
+  text-anchor: end;
+}
+
+.fb-string-label.is-active {
+  fill: var(--mark, #c8102e);
+  font-weight: 800;
+}
+
+.fb-fret-number {
+  fill: var(--fb-ink);
+  font: 700 18px var(--text, sans-serif);
   text-anchor: middle;
 }
 
-.fb-fret-number circle {
-  fill: var(--fb-ink);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: fb-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.fb-fret-number.is-active {
+  fill: var(--mark, #c8102e);
+  font-weight: 800;
 }
 
-.fb-fret-number.is-active text {
-  fill: var(--fb-paper);
-  font-weight: 700;
-}
-
-/* Círculos de las próximas notas */
+/* Puntos: negros los que vienen, roja la bola que suena */
 
 .fb-target circle {
-  fill: #fff;
-  stroke: var(--fb-ink);
-  stroke-width: 2;
+  fill: var(--fb-ink);
+  stroke: #fff;
+  stroke-width: 1.5;
 }
 
-.fb-target text {
-  fill: var(--fb-ink);
-  font-family: var(--display, 'Bodoni Moda', Georgia, serif);
-  font-weight: 700;
+.fb-target.is-later circle {
+  fill: #6e6e6e;
+}
+
+.fb-target text,
+.fb-ball text {
+  fill: #fff;
+  font: 700 14px var(--text, sans-serif);
   text-anchor: middle;
 }
 
-.fb-target.is-later {
-  opacity: 0.45;
-}
-
-/* La nota que suena: el círculo queda bajo la bola, con borde marcado, hasta que la bola salta. */
-.fb-target.is-current circle {
-  stroke-width: 3;
+.fb-ball text {
+  font-weight: 800;
+  font-size: 16px;
 }
 
 .fb-target-in {
@@ -128,27 +114,34 @@
   animation: fb-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/* La bola */
+.fb-ball circle {
+  fill: var(--mark, #c8102e);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.fb-string.is-sounding {
+  stroke: var(--mark, #c8102e);
+}
+
+/* En un silencio la bola queda hueca: marca lo que viene, pero no suena. */
+.fb-ball.is-resting circle {
+  fill: #fff;
+  stroke: var(--mark, #c8102e);
+}
+
+.fb-ball.is-resting text {
+  fill: var(--mark, #c8102e);
+}
 
 .fb-ball-shadow {
   fill: var(--fb-ink);
   opacity: 0.2;
 }
 
-.fb-ball-shine {
-  fill: #fff;
-  opacity: 0.35;
-}
-
 @keyframes fb-pop {
   from {
     transform: scale(0.3);
-    opacity: 0;
-  }
-}
-
-@keyframes fb-fade-in {
-  from {
     opacity: 0;
   }
 }
@@ -175,24 +168,17 @@
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 50%;
-  background: var(--fb-ink);
+  background: var(--mark, #c8102e);
 }
 
 .fb-legend-target {
-  display: inline-grid;
-  place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 0.8rem;
+  height: 0.8rem;
   border-radius: 50%;
-  border: 1.5px solid var(--fb-ink);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--fb-ink);
+  background: var(--fb-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fb-cell,
-  .fb-fret-number circle,
   .fb-target-in {
     animation: none;
   }

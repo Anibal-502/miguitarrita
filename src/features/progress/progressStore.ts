@@ -35,6 +35,8 @@ export function ensureSession(): Promise<void> {
     const { data } = await client.auth.getSession()
     if (data.session) return
     const { error } = await client.auth.signInAnonymously()
+    if (error?.code === 'anonymous_provider_disabled')
+      throw new Error('MiGui todavía no puede guardar nada: falta activar las sesiones anónimas en Supabase.')
     if (error) throw error
   })().catch((error: unknown) => {
     pendingSession = null

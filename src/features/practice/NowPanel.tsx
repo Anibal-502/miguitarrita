@@ -1,5 +1,5 @@
-import { fingerName, noteName, positionText, shortNoteName, stringName } from '../../core/music'
-import { pluckName, suggestPluck } from '../../core/pluck'
+import { cipherName, describeEvent, soundingNotes } from '../../core/music'
+import { pluckName, suggestPlucks } from '../../core/pluck'
 import type { TimedEvent } from '../../core/types'
 import { Hands } from './Hands'
 import type { TransportStatus } from './transport'
@@ -16,11 +16,17 @@ interface NowPanelProps {
   next?: TimedEvent
   total: number
   status: TransportStatus
+  /** Cambia con cada nota tocada; -1 si todavía no suena nada. */
+  pulseKey: number
 }
 
-/** Lo que hay que tocar ahora, en letra grande y con texto completo (no depende del color ni de la animación). */
-export function NowPanel({ current, next, total, status }: NowPanelProps) {
-  const pluck = suggestPluck(current)
+/**
+ * Lo que hay que tocar ahora: a la vista, solo la nota en cifrado y las manos. Cuerda, traste y dedos
+ * se dicen completos en texto para lectores de pantalla, que no pueden apoyarse en el dibujo.
+ */
+export function NowPanel({ current, next, total, status, pulseKey }: NowPanelProps) {
+  const notes = soundingNotes(current)
+  const plucks = [...new Set(Object.values(suggestPlucks(current)))]
   return (
     <section className="now" aria-labelledby="now-title">
       <h2 id="now-title" className="tile-label">
@@ -30,45 +36,18 @@ export function NowPanel({ current, next, total, status }: NowPanelProps) {
         </span>
       </h2>
 
-      <div className="now-main">
-        <p className="now-note">
-          <span aria-hidden="true">{shortNoteName(current.pitch)}</span>
-          <span className="sr-only">Nota {noteName(current.pitch)}</span>
+      <div className="now-body">
+        <p className={`now-note${notes.length > 1 ? ' is-chord' : ''}${current.rest ? ' is-rest' : ''}`}>
+          <span aria-hidden="true">
+            {current.rest ? '𝄽' : notes.map((note) => <span key={note.string}>{cipherName(note.pitch, note.flat)}</span>)}
+          </span>
+          <span className="sr-only">
+            {describeEvent(current)} {plucks.length > 0 && !current.tied && `Pulsa con ${plucks.map(pluckName).join(', ')}, sugerido. `}
+            {next ? `Siguiente: ${describeEvent(next)}` : 'Es la última nota de la práctica.'}
+          </span>
         </p>
-        <dl className="now-details">
-          <div>
-            <dt>Cuerda</dt>
-            <dd>{stringName(current.string)}</dd>
-          </div>
-          <div>
-            <dt>Traste</dt>
-            <dd>{current.fret === 0 ? 'al aire' : current.fret}</dd>
-          </div>
-          <div>
-            <dt>Dedo</dt>
-            <dd>{fingerName(current.finger)}</dd>
-          </div>
-          <div>
-            <dt>Pulsa</dt>
-            <dd>
-              {pluckName(pluck)}
-              <span className="now-hint"> · sugerido</span>
-            </dd>
-          </div>
-        </dl>
+        <Hands event={current} pulseKey={pulseKey} />
       </div>
-
-      <Hands finger={current.finger} pluck={pluck} />
-
-      <p className="now-next">
-        {next ? (
-          <>
-            Siguiente: <strong>{noteName(next.pitch)}</strong> — {positionText(next)}
-          </>
-        ) : (
-          'Es la última nota de la práctica.'
-        )}
-      </p>
     </section>
   )
 }

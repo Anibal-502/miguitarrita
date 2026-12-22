@@ -15,14 +15,19 @@ export class GuitarSynth {
     return this.context
   }
 
-  play(pitch: number, seconds: number): void {
+  /** Varias notas a la vez: un rasgueo muy breve, y cada una más suave para que juntas no saturen. */
+  playTogether(pitches: number[], seconds: number): void {
+    pitches.forEach((pitch, i) => this.play(pitch, seconds, 0.7 / Math.sqrt(pitches.length), i * 0.012))
+  }
+
+  play(pitch: number, seconds: number, volume = 0.7, delay = 0): void {
     const context = this.unlock()
     const source = context.createBufferSource()
     source.buffer = this.bufferFor(context, pitch)
     const gain = context.createGain()
-    const now = context.currentTime
+    const now = context.currentTime + delay
     const release = now + Math.max(0.15, seconds * 0.95)
-    gain.gain.setValueAtTime(0.7, now)
+    gain.gain.setValueAtTime(volume, now)
     gain.gain.setTargetAtTime(0, release, 0.04)
     source.connect(gain).connect(context.destination)
     source.start(now)

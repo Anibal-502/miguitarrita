@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { guitarSynth } from '../audio/guitarSynth'
-import { GuitarPlayer, MiniFretboard } from './Art'
+import { DemoNeck } from './Art'
+import { Hands } from '../practice/Hands'
+import { Guitarist } from './Guitarist'
 import { fingerName, MELODY, noteAt, sayNote } from './melody'
 import { useCycle, useInView, useReducedMotion } from './motion'
 
@@ -65,7 +67,7 @@ const SCENARIOS: { id: string; tab: string; before: { title: string; cards: Card
       title: 'Con la cámara, MiGui te dice qué corregir. Con amabilidad.',
       cards: [
         { label: 'Cámara', meta: 'opcional', title: 'Casi: estás en el traste 2', text: 'Mueve el índice un traste hacia la cabeza de la guitarra.', tone: 'warn' },
-        { label: 'Cámara', meta: 'ahora', title: '✅ Correcto', text: 'Dedo 1 en el traste 1. Seguimos con la siguiente nota.', tone: 'ok' },
+        { label: 'Cámara', meta: 'ahora', title: 'Correcto', text: 'Dedo 1 en el traste 1. Seguimos con la siguiente nota.', tone: 'ok' },
       ],
     },
   },
@@ -184,7 +186,7 @@ function ListenScreen({ active }: { active: boolean }) {
   const note = MELODY[i]
   return (
     <div className="screen screen-listen" ref={ref}>
-      <MiniFretboard spot={note} upcoming={[noteAt(i + 1)]} />
+      <DemoNeck index={i} />
       <div className="staff" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((l) => (
           <span key={l} className="staff-line" style={{ top: `${20 + l * 12}%` }} />
@@ -215,7 +217,7 @@ function CameraScreen() {
     <div className="screen screen-camera">
       <div className="cam-frame">
         <span className="cam-rec">● Cámara activa</span>
-        <GuitarPlayer tracking className="is-small" />
+        <Guitarist tracking className="is-small" />
         <span className="cam-corner tl" />
         <span className="cam-corner tr" />
         <span className="cam-corner bl" />
@@ -314,11 +316,11 @@ export function Steps({ children }: { children: ReactNode }) {
 
 /* ───────── Una nota, todo lo que necesitas ───────── */
 
-const SPEED_HINT: Array<[number, string, string]> = [
-  [60, '🟢', 'Muy tranquilo: ideal para aprender dónde va cada dedo.'],
-  [90, '🟢', 'Cómodo: ya conoces las posiciones y buscas soltura.'],
-  [110, '🟡', 'A tempo: como suena en la grabación del libro.'],
-  [999, '🟠', 'Reto: más rápido que la grabación. ¡Con calma!'],
+const SPEED_HINT: Array<[number, string]> = [
+  [60, 'Muy tranquilo: ideal para aprender dónde va cada dedo.'],
+  [90, 'Cómodo: ya conoces las posiciones y buscas soltura.'],
+  [110, 'A tempo: como suena en la grabación del libro.'],
+  [999, 'Reto: más rápido que la grabación. ¡Con calma!'],
 ]
 
 const BASE_TEMPO = 96
@@ -331,7 +333,7 @@ export function NoteSpotlight() {
   const note = noteAt(index)
   const tempo = Math.round((BASE_TEMPO * speed) / 100)
   const seconds = 60 / tempo
-  const [, icon, hint] = SPEED_HINT.find(([max]) => speed <= max) ?? SPEED_HINT[0]
+  const [, hint] = SPEED_HINT.find(([max]) => speed <= max) ?? SPEED_HINT[0]
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
 
@@ -361,9 +363,12 @@ export function NoteSpotlight() {
     <div className="spot">
       <div className="spot-left" data-reveal>
         <p className="spot-label">Nota {((index % MELODY.length) + MELODY.length) % MELODY.length + 1} de {MELODY.length} · ahora suena</p>
-        <p className="spot-big" key={index} aria-live="polite">
-          {note.name}
-        </p>
+        <div className="spot-now">
+          <p className="spot-big" key={index} aria-live="polite">
+            {note.name}
+          </p>
+          <Hands event={{ ...note, index: Math.abs(index) }} pulseKey={index} />
+        </div>
         <dl className="spot-rows">
           {rows.map(([k, v]) => (
             <div key={k}>
@@ -408,7 +413,6 @@ export function NoteSpotlight() {
           <strong>{speed} %</strong> · ♩ = {tempo} · cada nota dura {seconds.toFixed(2).replace('.', ',')} s
         </p>
         <p className="spot-hint">
-          <span aria-hidden="true">{icon} </span>
           {hint}
         </p>
         <button type="button" className="btn btn-brand spot-play" onClick={listen} disabled={playing}>

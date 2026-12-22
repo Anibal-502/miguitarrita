@@ -1,40 +1,102 @@
-import { type FormEvent, useEffect, useId, useState } from 'react'
-import type { AnalysisResult } from '../../core/detected'
+import { type FormEvent, useId, useState } from 'react'
+import type { Practice } from '../../core/types'
 import { supabase } from '../../lib/supabase'
-import { analyzePage, downloadDocument, setDocumentStatus } from '../analysis/analysisApi'
-import { listDocuments, MAX_FILE_MB, STATUS_LABELS, type StudyDocument, uploadDocument } from './documentsStore'
+import { bookName, MAX_FILE_MB, STATUS_LABELS, type StudyDocument, uploadDocument } from './documentsStore'
+import { AUTO_PAGES, type BookProgress, type Books } from './useBooks'
 import './upload.css'
 
 type UploadState =
   | { kind: 'idle' }
   | { kind: 'uploading' }
-  | { kind: 'done'; name: string }
+  | { kind: 'done'; name: string; waits: boolean; repeated: boolean }
   | { kind: 'error'; message: string }
 
-export interface PendingReview {
-  documentId: number
-  fileName: string
-  page: number
-  result: AnalysisResult
+interface BookItemProps {
+  doc: StudyDocument
+  lessons: Practice[]
+  progress: BookProgress | null
+  busy: boolean
+  onRead: (doc: StudyDocument, from: number, to: number) => void
+  onPause: () => void
+  onOpen: (id: string) => void
 }
 
-/** Carga privada del material de estudio (por ejemplo, el libro que la persona tiene derecho a usar). */
-export function DocumentUpload({ onAnalyzed }: { onAnalyzed: (review: PendingReview) => void }) {
+/** Un libro: cuánto se ha leído, qué páginas leer y la primera lección para empezar. */
+function BookItem({ doc, lessons, progress, busy, onRead, onPause, onOpen }: BookItemProps) {
+  const mine = progress?.documentId === doc.id ? progress : null
+  const running = mine !== null && mine.phase !== 'done'
+  const pageCount = doc.page_count ?? 1
+  const pagesRead = doc.readPages.length
+  const complete = pagesRead >= pageCount
+  const [from, setFrom] = useState(1)
+  const [to, setTo] = useState(pageCount)
+  const name = bookName(doc.file_name)
+  const wanted = Math.max(0, to - from + 1)
+
+  return (
+    <li className="book">
+      <h4 className="book-name">{name}</h4>
+      <p className="book-state">
+        {pagesRead > 0
+          ? `${pagesRead} de ${pageCount === 1 ? '1 página leída' : `${pageCount} páginas leídas`} · ${lessons.length === 1 ? '1 lección' : `${lessons.length} lecciones`}`
+          : STATUS_LABELS[doc.status]}
+      </p>
+
+      {running && (
+        <progress max={mine.total || 1} value={mine.total ? mine.done : undefined} aria-label={`Lectura de ${name}`} />
+      )}
+
+      {!running && !complete && pageCount > 1 && (
+        <fieldset className="book-range">
+          <legend>Páginas que quieres leer</legend>
+          <label>
+            Desde{' '}
+            <input type="number" min={1} max={pageCount} value={from} onChange={(e) => setFrom(Math.min(pageCount, Math.max(1, Number(e.target.value) || 1)))} />
+          </label>
+          <label>
+            Hasta{' '}
+            <input type="number" min={1} max={pageCount} value={to} onChange={(e) => setTo(Math.min(pageCount, Math.max(1, Number(e.target.value) || 1)))} />
+          </label>
+        </fieldset>
+      )}
+
+      <div className="book-actions">
+        {running ? (
+          <button type="button" className="btn btn-small" disabled={mine.phase !== 'reading'} onClick={onPause}>
+            {mine.phase === 'pausing' ? 'Pausando…' : 'Pausar lectura'}
+          </button>
+        ) : (
+          !complete && (
+            <button type="button" className="btn btn-small btn-primary" disabled={busy || wanted === 0} onClick={() => onRead(doc, from, to)}>
+              {pagesRead > 0 ? 'Seguir leyendo' : 'Convertir para tocar'}
+              <span className="sr-only"> {name}</span>
+            </button>
+          )
+        )}
+        {lessons.length > 0 && (
+          <button type="button" className="btn btn-small" onClick={() => onOpen(lessons[0].id)}>
+            {lessons.length === 1 ? `Tocar “${lessons[0].title}”` : 'Abrir la primera lección'}
+            <span className="sr-only"> de {name}</span>
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+interface DocumentUploadProps {
+  practices: Practice[]
+  books: Books
+  onOpen: (id: string) => void
+}
+
+/** Material propio: subir un libro que la persona tiene derecho a usar y convertirlo en lecciones. */
+export function DocumentUpload({ practices, books, onOpen }: DocumentUploadProps) {
   const fileId = useId()
   const [file, setFile] = useState<File | null>(null)
   const [rights, setRights] = useState(false)
   const [state, setState] = useState<UploadState>({ kind: 'idle' })
-  const [documents, setDocuments] = useState<StudyDocument[]>([])
-  const [pages, setPages] = useState<Record<number, number>>({})
-  const [busyId, setBusyId] = useState<number | null>(null)
-  const [analysisMessage, setAnalysisMessage] = useState('')
-
-  useEffect(() => {
-    if (!supabase) return
-    listDocuments()
-      .then(setDocuments)
-      .catch(() => setDocuments([]))
-  }, [])
+  const { documents, loadError, addDocument, progress, reading, read, pause } = books
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -46,8 +108,10 @@ export function DocumentUpload({ onAnalyzed }: { onAnalyzed: (review: PendingRev
     setState({ kind: 'uploading' })
     try {
       const saved = await uploadDocument(file)
-      setDocuments((previous) => [saved, ...previous])
-      setState({ kind: 'done', name: saved.file_name })
+      const repeated = documents.some((doc) => doc.id === saved.id)
+      const waits = reading || (saved.page_count ?? 1) > AUTO_PAGES
+      setState({ kind: 'done', name: saved.file_name, waits, repeated })
+      addDocument(saved)
       setFile(null)
       setRights(false)
     } catch (error) {
@@ -56,48 +120,51 @@ export function DocumentUpload({ onAnalyzed }: { onAnalyzed: (review: PendingRev
     }
   }
 
-  function setLocalStatus(id: number, status: StudyDocument['status']) {
-    setDocuments((previous) => previous.map((doc) => (doc.id === id ? { ...doc, status } : doc)))
-  }
-
-  async function analyze(doc: StudyDocument) {
-    const page = pages[doc.id] ?? 1
-    setBusyId(doc.id)
-    setAnalysisMessage(`Analizando la página ${page} de “${doc.file_name}”…`)
-    setLocalStatus(doc.id, 'analyzing')
-    await setDocumentStatus(doc.id, 'analyzing')
-    try {
-      const blob = await downloadDocument(doc.storage_path)
-      const result = await analyzePage(blob, doc.file_name, page)
-      await setDocumentStatus(doc.id, 'review')
-      setLocalStatus(doc.id, 'review')
-      setAnalysisMessage(`Página ${page} analizada: ${result.notes.length} notas. Revísalas en la práctica.`)
-      onAnalyzed({ documentId: doc.id, fileName: doc.file_name, page, result })
-    } catch (error) {
-      await setDocumentStatus(doc.id, 'failed')
-      setLocalStatus(doc.id, 'failed')
-      setAnalysisMessage(error instanceof Error ? error.message : 'No se pudo analizar la página.')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
   const disabled = !supabase || !file || !rights || state.kind === 'uploading'
 
   return (
     <section className="upload" aria-labelledby="upload-title">
-      <h2 id="upload-title">Tu material</h2>
+      <h2 id="upload-title" tabIndex={-1}>Tus libros</h2>
       <p className="upload-intro">
-        Sube un PDF o la foto de una página de tu libro. Se guarda en privado: solo tu cuenta puede verlo. Elige una página y MiGui
-        la analiza con IA para crear una práctica; antes de usarla revisas y corriges las notas detectadas.
+        Sube una canción o un libro de guitarra, en PDF o foto. MiGui lee la música con IA y reconoce qué es: una canción queda entera,
+        para tocarla de corrido; un libro se divide en sus lecciones. El archivo se guarda en privado; al leerlo, sus páginas se envían a un modelo de Anthropic. La lectura puede
+        equivocarse: lo dudoso queda marcado para que lo revises.
+      </p>
+
+      {documents.length > 0 && (
+        <ul className="upload-list">
+          {documents.map((doc) => (
+            <BookItem
+              key={doc.id}
+              doc={doc}
+              lessons={practices.filter((practice) => practice.material?.documentId === doc.id)}
+              progress={progress}
+              busy={reading}
+              onRead={(d, from, to) => void read(d, from, to)}
+              onPause={pause}
+              onOpen={onOpen}
+            />
+          ))}
+        </ul>
+      )}
+      {loadError && (
+        <p className="upload-status" role="alert">
+          No se pudieron cargar tus libros. Recarga la página para intentarlo de nuevo.
+        </p>
+      )}
+      <p className="upload-status">{progress?.message}</p>
+      {reading && <p className="upload-status">Puedes practicar mientras tanto. Deja MiGui abierta: si la cierras, sigues después donde quedó.</p>}
+      <p className="sr-only" role="status">
+        {progress?.notice}
       </p>
 
       <form onSubmit={onSubmit} className="upload-form">
         <label htmlFor={fileId} className="upload-label">
-          Archivo (PDF o imagen, hasta {MAX_FILE_MB} MB)
+          Agregar una canción o un libro (PDF o imagen, hasta {MAX_FILE_MB} MB)
         </label>
         <input
           id={fileId}
+          key={state.kind === 'done' ? state.name : 'file'}
           type="file"
           accept="application/pdf,image/*"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -106,52 +173,17 @@ export function DocumentUpload({ onAnalyzed }: { onAnalyzed: (review: PendingRev
           <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} />
           <span>Confirmo que tengo derecho a usar este material.</span>
         </label>
+        <p className="upload-hint">Hasta {AUTO_PAGES} páginas, se convierte al subirlo. En un libro más largo, tú eliges qué páginas leer.</p>
         <button type="submit" className="btn btn-primary" disabled={disabled}>
-          {state.kind === 'uploading' ? 'Subiendo…' : 'Subir en privado'}
+          {state.kind === 'uploading' ? 'Subiendo…' : 'Subir y convertir'}
         </button>
       </form>
 
       <p className="upload-status" role="status">
         {!supabase && 'La carga necesita Supabase configurado.'}
-        {state.kind === 'done' && `“${state.name}” se guardó en privado. Queda pendiente de análisis.`}
+        {state.kind === 'done' && `${state.repeated ? `Ya tenías “${state.name}”: uso el mismo, sin duplicarlo.` : `“${state.name}” se guardó en privado.`}${state.waits ? ' Elige qué páginas convertir.' : ''}`}
         {state.kind === 'error' && state.message}
       </p>
-
-      {documents.length > 0 && (
-        <>
-          <h3 className="upload-list-title">Mis documentos</h3>
-          <ul className="upload-list">
-            {documents.map((doc) => (
-              <li key={doc.id}>
-                <span className="upload-file">{doc.file_name}</span>
-                <span className="upload-doc-status">{STATUS_LABELS[doc.status]}</span>
-                <div className="upload-analyze">
-                  <label>
-                    Página{' '}
-                    <input
-                      type="number"
-                      min={1}
-                      value={pages[doc.id] ?? 1}
-                      onChange={(e) => setPages((p) => ({ ...p, [doc.id]: Math.max(1, Number(e.target.value) || 1) }))}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="btn btn-small"
-                    disabled={busyId !== null}
-                    onClick={() => void analyze(doc)}
-                  >
-                    {busyId === doc.id ? 'Analizando…' : 'Analizar página'}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="upload-status" role="status">
-            {analysisMessage}
-          </p>
-        </>
-      )}
     </section>
   )
 }

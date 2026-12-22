@@ -1,6 +1,6 @@
 import type { HandLandmarker } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
-import { checkFingering, fingeringMessage, type FingertipReading, isPositive } from '../../core/fingeringCheck'
+import { checkEvent, fingeringMessage, type FingertipReading, isPositive } from '../../core/fingeringCheck'
 import {
   applyHomography,
   fretWireRatio,
@@ -274,8 +274,8 @@ export function useCameraCoach({ expected, onFeedback, onActiveChange }: CameraC
           position: neckPosition(applyHomography(toUnit, hand[index])),
         })),
       )
-      const check = checkFingering(expectedRef.current, readings)
-      publish(fingeringMessage(check, expectedRef.current), isPositive(check))
+      const { check, note } = checkEvent(expectedRef.current, readings)
+      publish(fingeringMessage(check, note), isPositive(check))
     }
     cancelAnimationFrame(frameRef.current)
     frameRef.current = requestAnimationFrame(tick)

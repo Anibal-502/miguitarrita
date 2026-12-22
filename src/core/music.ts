@@ -1,4 +1,4 @@
-import type { Finger, NoteEvent, StringNumber } from './types'
+import type { Finger, NoteEvent, PlacedNote, StringNumber } from './types'
 
 /** Afinación estándar, altura MIDI de cada cuerda al aire. */
 export const STANDARD_TUNING: Record<StringNumber, number> = {
@@ -27,7 +27,11 @@ const SPOKEN_NAMES = [
   'Si',
 ]
 
-const SHORT_NAMES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si']
+/** Los mismos sonidos cuando la fuente los escribe con bemol. */
+const SPOKEN_FLATS: Record<number, string> = { 1: 'Re bemol', 3: 'Mi bemol', 6: 'Sol bemol', 8: 'La bemol', 10: 'Si bemol' }
+const CIPHER_FLATS: Record<number, string> = { 1: 'D♭', 3: 'E♭', 6: 'G♭', 8: 'A♭', 10: 'B♭' }
+
+const CIPHER_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 
 const ORDINALS: Record<StringNumber, string> = {
   1: 'primera',
@@ -57,13 +61,13 @@ const FINGER_NAMES: Record<Exclude<Finger, 0>, string> = {
 const pitchClass = (pitch: number) => ((pitch % 12) + 12) % 12
 
 /** Nombre de la nota para leerlo en voz alta: "Do sostenido". */
-export function noteName(pitch: number): string {
-  return SPOKEN_NAMES[pitchClass(pitch)]
+export function noteName(pitch: number, flat = false): string {
+  return (flat && SPOKEN_FLATS[pitchClass(pitch)]) || SPOKEN_NAMES[pitchClass(pitch)]
 }
 
-/** Nombre corto para mostrar: "Do♯". */
-export function shortNoteName(pitch: number): string {
-  return SHORT_NAMES[pitchClass(pitch)]
+/** Cifrado americano, para mostrar: "C♯". En voz se sigue usando `noteName`. */
+export function cipherName(pitch: number, flat = false): string {
+  return (flat && CIPHER_FLATS[pitchClass(pitch)]) || CIPHER_NAMES[pitchClass(pitch)]
 }
 
 export function midiToFrequency(pitch: number): number {
@@ -95,16 +99,36 @@ export function positionText(event: Pick<NoteEvent, 'string' | 'fret' | 'finger'
   return `${stringName(event.string)}, traste ${event.fret}, ${fingerName(event.finger)}`
 }
 
+/** Todas las notas que suenan en un evento, de la más grave a la más aguda. Vacío en un silencio. */
+export function soundingNotes(event: NoteEvent): PlacedNote[] {
+  if (event.rest) return []
+  return [...(event.chord ?? []), event].sort((a, b) => a.pitch - b.pitch)
+}
+
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1)
+const silenceText = (event: NoteEvent) => (event.tied ? 'Mantén la nota.' : event.rest ? 'Silencio.' : undefined)
+
 /** Frase completa para anunciar una nota: "Do. Quinta cuerda (La), traste 3, dedo 3 (anular)." */
 export function describeEvent(event: NoteEvent): string {
-  const position = positionText(event)
-  return `${noteName(event.pitch)}. ${position[0].toUpperCase()}${position.slice(1)}.`
+  const silence = silenceText(event)
+  if (silence) return silence
+  const notes = soundingNotes(event)
+  if (notes.length === 1) return `${noteName(event.pitch, event.flat)}. ${capitalize(positionText(event))}.`
+  return `Acorde de ${notes.length} notas. ${notes.map((n) => `${noteName(n.pitch, n.flat)}, ${positionText(n)}`).join('. ')}.`
+}
+
+function shortPosition(note: PlacedNote): string {
+  if (note.fret === 0) return `cuerda ${note.string} al aire`
+  return `cuerda ${note.string}, traste ${note.fret}, dedo ${note.finger}`
 }
 
 /** Frase corta para anunciar mientras se practica: "Do. Cuerda 5, traste 3, dedo 3." */
 export function shortDescribeEvent(event: NoteEvent): string {
-  if (event.fret === 0) return `${noteName(event.pitch)}. Cuerda ${event.string} al aire.`
-  return `${noteName(event.pitch)}. Cuerda ${event.string}, traste ${event.fret}, dedo ${event.finger}.`
+  const silence = silenceText(event)
+  if (silence) return silence
+  const notes = soundingNotes(event)
+  if (notes.length === 1) return `${noteName(event.pitch, event.flat)}. ${capitalize(shortPosition(event))}.`
+  return `Juntas: ${notes.map((n) => `${noteName(n.pitch, n.flat)}, ${shortPosition(n)}`).join('. ')}.`
 }
 
 /** Segundos aproximados que tarda un lector de pantalla en leer un texto (unas 3,2 palabras por segundo). */

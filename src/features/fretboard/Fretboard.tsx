@@ -1,282 +1,288 @@
-import { useLayoutEffect, useRef } from 'react'
-import { openStringName, positionText, STRINGS } from '../../core/music'
-import type { NoteEvent, StringNumber, TimedEvent } from '../../core/types'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { cipherName, describeEvent, STANDARD_TUNING, STRINGS } from '../../core/music'
+import type { TimedEvent } from '../../core/types'
+import { followNotes, makeCamera, noteX, numberY, type Shot, stringY, type World } from './camera'
 import './fretboard.css'
 
 /*
- * Mástil en perspectiva, en tinta y papel. Sobre él siempre hay dos círculos con el número
- * de traste de las próximas notas. Una sola bola negra salta de nota en nota; al caer en un
- * círculo, ese círculo desaparece y aparece el de la nota que sigue.
+ * Diapasón en perspectiva, visto de cerca. La cámara acompaña la melodía: se desplaza por el
+ * mástil y se inclina hacia la cuerda que suena. Los puntos negros marcan las próximas notas y
+ * una sola bola roja salta de una a otra; todos llevan dentro el número de traste.
  */
 
-const FRETS = 6
-/** Largo visible del mástil, en trastes: deja aire después del último. */
-const LENGTH = FRETS + 0.55
-/** Cuántas notas próximas se marcan con círculo. */
+/** Cuántas notas próximas se marcan. */
 const AHEAD = 2
+/** Hasta dónde llega el mástil, aunque la práctica no lo use: la cámara nunca ve el final. */
+const LAST_FRET = 24
+const INLAYS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
+/** Segundos que la cuerda sigue vibrando. */
+const RING = 0.9
 
-type Point = { x: number; y: number }
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
-// Esquinas del mástil: cejuela (u = 0) al fondo y extremo cercano (u = 1); v = 0 arriba, v = 1 abajo.
-const NUT_TOP: Point = { x: 186, y: 66 }
-const NUT_BOTTOM: Point = { x: 172, y: 200 }
-const END_TOP: Point = { x: 946, y: 18 }
-const END_BOTTOM: Point = { x: 922, y: 250 }
-
-const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
-
-/** Lleva un punto del mástil (u a lo largo, v a lo ancho) a la pantalla. */
-function project(u: number, v: number): Point {
-  return lerp(lerp(NUT_TOP, END_TOP, u), lerp(NUT_BOTTOM, END_BOTTOM, u), v)
+interface Ball {
+  x: number
+  string: number
+  /** Altura sobre el mástil, en trastes. */
+  z: number
 }
 
-const pts = (...points: Point[]) => points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-const xy = (a: Point, b: Point) => ({ x1: a.x, y1: a.y, x2: b.x, y2: b.y })
-
-/** Posición a lo largo del mástil de cada alambre de traste, con la proporción real de una guitarra. */
-function fretU(fret: number): number {
-  return (1 - 2 ** (-fret / 12)) / (1 - 2 ** (-LENGTH / 12))
+interface Frame {
+  shot: Shot
+  ball: Ball
+  /** Desvío de la cuerda que suena, de -1 a 1. */
+  wobble: number
 }
 
-/** Las cuerdas no van pegadas al borde del mástil. */
-const stringV = (string: StringNumber) => 0.09 + ((string - 1) * 0.82) / 5
-const STRING_GAP_V = 0.82 / 5
-
-/** Donde cae el dedo: un poco antes del alambre, como se pisa de verdad. Al aire, antes de la cejuela. */
-function pressU(fret: number): number {
-  if (fret === 0) return -0.05
-  return fretU(fret - 1) + (fretU(fret) - fretU(fret - 1)) * 0.62
-}
-
-/** Centro y tamaño de una nota sobre el mástil (lo cercano se ve más grande). */
-function notePoint(event: Pick<NoteEvent, 'string' | 'fret'>) {
-  const u = pressU(event.fret)
-  const v = stringV(event.string)
-  const p = project(u, v)
-  const below = project(u, v + STRING_GAP_V)
-  const radius = Math.max(15, Math.hypot(below.x - p.x, below.y - p.y) * 0.62)
-  return { ...p, radius }
-}
-
-const INLAYS = [3, 5]
-const VIBRATION = [0, 1, -0.82, 0.66, -0.52, 0.4, -0.28, 0.18, -0.08, 0]
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** Fotogramas de un salto en arco desde `from` hasta `to`, con un pequeño aplastamiento al caer. */
-function hopFrames(from: Point, to: Point): Keyframe[] {
-  const distance = Math.hypot(to.x - from.x, to.y - from.y)
-  const height = distance < 1 ? 26 : Math.min(90, 30 + distance * 0.28)
-  const frames: Keyframe[] = []
-  const steps = 14
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps
-    const x = from.x + (to.x - from.x) * t
-    const y = from.y + (to.y - from.y) * t - height * 4 * t * (1 - t)
-    frames.push({ offset: t * 0.82, transform: `translate(${x}px, ${y}px)` })
-  }
-  frames.push({ offset: 0.9, transform: `translate(${to.x}px, ${to.y}px) scale(1.16, 0.84)` })
-  frames.push({ offset: 1, transform: `translate(${to.x}px, ${to.y}px)` })
-  return frames
-}
-
-/** La sombra no salta: se desliza por el mástil y se achica mientras la bola está en el aire. */
-function shadowFrames(from: Point, to: Point): Keyframe[] {
-  return [
-    { offset: 0, transform: `translate(${from.x}px, ${from.y}px) scale(1)`, opacity: 1 },
-    { offset: 0.41, transform: `translate(${(from.x + to.x) / 2}px, ${(from.y + to.y) / 2}px) scale(0.55)`, opacity: 0.45 },
-    { offset: 0.82, transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1 },
-    { offset: 1, transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1 },
-  ]
-}
+const mixShot = (a: Shot, b: Shot, t: number): Shot => ({
+  x: mix(a.x, b.x, t),
+  leanX: mix(a.leanX, b.leanX, t),
+  leanString: mix(a.leanString, b.leanString, t),
+})
 
 interface FretboardProps {
   current: TimedEvent
   /** Las notas que siguen, en orden; se marcan las dos primeras. */
   upcoming: TimedEvent[]
+  /** Trastes que abarca el cuadro; depende de la partitura (ver `visibleFrets`). */
+  frets: number
   /** Cambia en cada nota tocada; -1 cuando todavía no suena nada. */
   pulseKey: number
   /** Segundos que dura la nota actual: el salto nunca dura más que eso. */
   noteSeconds: number
 }
 
-export function Fretboard({ current, upcoming, pulseKey, noteSeconds }: FretboardProps) {
-  const vibrationRef = useRef<SVGAnimateElement>(null)
-  const ballRef = useRef<SVGGElement>(null)
-  const shadowRef = useRef<SVGEllipseElement>(null)
-  const lastSpot = useRef<Point | null>(null)
-  const durationRef = useRef(noteSeconds)
-
-  const point = notePoint(current)
+export function Fretboard({ current, upcoming, frets, pulseKey, noteSeconds }: FretboardProps) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [size, setSize] = useState({ width: 640, height: 230 })
   const ahead = upcoming.slice(0, AHEAD)
-  const label = `Diapasón. Nota actual: ${positionText(current)}.`
+
+  const silent = current.rest === true || current.tied === true
+  const target = followNotes(current, ahead, frets)
+  const { string, fret } = current
+  const chord = current.rest ? [] : (current.chord ?? [])
+  const inChord = (n: number) => chord.some((note) => note.string === n)
+  const goalX = target.x
+  const [frame, setFrame] = useState<Frame>(() => ({
+    shot: { x: goalX, leanX: noteX(fret), leanString: string },
+    ball: { x: noteX(fret), string, z: 0 },
+    wobble: 0,
+  }))
+  const frameRef = useRef(frame)
+  const secondsRef = useRef(noteSeconds)
 
   useLayoutEffect(() => {
-    durationRef.current = noteSeconds
+    secondsRef.current = noteSeconds
   }, [noteSeconds])
 
-  // Cada nota nueva: la bola salta desde donde estaba hasta la nota actual.
   useLayoutEffect(() => {
-    const ball = ballRef.current
-    const shadow = shadowRef.current
-    const to = { x: point.x, y: point.y }
-    const from = lastSpot.current
-    lastSpot.current = to
-    if (!ball || !shadow || !from || pulseKey < 0 || prefersReducedMotion()) return
-    const duration = Math.max(180, Math.min(460, durationRef.current * 1000 * 0.7))
-    const hop = ball.animate(hopFrames(from, to), { duration, easing: 'linear' })
-    const slide = shadow.animate(shadowFrames(from, to), { duration, easing: 'ease-in-out' })
-    vibrationRef.current?.beginElement()
-    return () => {
-      hop.cancel()
-      slide.cancel()
+    const svg = svgRef.current
+    if (!svg) return
+    const measure = () => {
+      if (svg.clientWidth > 0 && svg.clientHeight > 0) setSize({ width: svg.clientWidth, height: svg.clientHeight })
     }
-  }, [pulseKey, point.x, point.y])
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [])
 
-  // La cuerda pulsada vibra desde el dedo (o la cejuela) hasta el final del mástil.
-  const v = stringV(current.string)
-  const startU = current.fret === 0 ? 0 : fretU(current.fret)
-  const vibrationPath = (amplitude: number) => {
-    const samples = 28
+  // Cada nota nueva: la bola salta hasta ella y la cámara la acompaña, desde donde estén.
+  useLayoutEffect(() => {
+    const from = frameRef.current
+    const to: Frame = {
+      shot: { x: goalX, leanX: noteX(fret), leanString: string },
+      ball: { x: noteX(fret), string, z: 0 },
+      wobble: 0,
+    }
+    const show = (next: Frame) => {
+      frameRef.current = next
+      setFrame(next)
+    }
+    let request = 0
+    if (prefersReducedMotion()) {
+      request = requestAnimationFrame(() => show(to))
+      return () => cancelAnimationFrame(request)
+    }
+    const hop = Math.max(0.18, Math.min(0.46, secondsRef.current * 0.7))
+    const travel = Math.max(hop, Math.min(0.9, secondsRef.current * 0.95))
+    const distance = Math.hypot(to.ball.x - from.ball.x, (to.ball.string - from.ball.string) * 0.4)
+    const height = 0.45 + Math.min(0.7, distance * 0.16)
+    const start = performance.now()
+    const tick = (now: number) => {
+      const seconds = Math.max(0, now - start) / 1000
+      const h = Math.min(1, seconds / hop)
+      const c = Math.min(1, seconds / travel)
+      const ring = pulseKey < 0 || silent ? 1 : Math.min(1, seconds / RING)
+      show({
+        shot: mixShot(from.shot, to.shot, ease(c)),
+        ball: {
+          x: mix(from.ball.x, to.ball.x, h),
+          string: mix(from.ball.string, to.ball.string, h),
+          z: from.ball.z * (1 - h) + height * 4 * h * (1 - h),
+        },
+        wobble: ring < 1 ? Math.sin(seconds * 62) * (1 - ring) ** 2 : 0,
+      })
+      if (h < 1 || c < 1 || ring < 1) request = requestAnimationFrame(tick)
+    }
+    request = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(request)
+  }, [current.index, pulseKey, goalX, string, fret, silent])
+
+  const { shot, ball, wobble } = frame
+  const { gap, project } = makeCamera(shot, { ...size, frets })
+  const at = (x: number, y: number, z = 0) => project({ x, y, z })
+  const poly = (...points: World[]) =>
+    points
+      .map(project)
+      .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(' ')
+  const flat = (x0: number, x1: number, y0: number, y1: number) =>
+    poly({ x: x0, y: y0, z: 0 }, { x: x1, y: y0, z: 0 }, { x: x1, y: y1, z: 0 }, { x: x0, y: y1, z: 0 })
+
+  // Solo se dibuja el tramo cercano al cuadro.
+  const first = Math.max(0, Math.floor(shot.x - frets / 2 - 2))
+  const last = Math.min(LAST_FRET, Math.ceil(shot.x + frets / 2 + 5))
+  const top = -0.3 * gap
+  const bottom = 5.3 * gap
+  const line = (x0: number, y0: number, x1: number, y1: number) => {
+    const [a, b] = [at(x0, y0), at(x1, y1)]
+    return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+  }
+  const visible = Array.from({ length: last - first }, (_, i) => first + i + 1)
+
+  const ringing = () => {
+    const y = stringY(string, gap)
+    const startX = Math.max(first, fret)
     let d = ''
-    for (let i = 0; i <= samples; i++) {
-      const t = i / samples
-      const u = startU + (1.02 - startU) * t
-      const p = project(u, v + amplitude * 0.035 * Math.sin(Math.PI * t))
-      d += `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)} `
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24
+      const p = at(mix(startX, last, t), y, wobble * 0.09 * Math.sin(Math.PI * t))
+      d += `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`
     }
     return d
   }
 
-  const ballStyle = { transform: `translate(${point.x}px, ${point.y}px)` }
+  /** Radio de los puntos: crece con la perspectiva, sin perder legibilidad ni taparse entre cuerdas. */
+  const dot = (scale: number) => Math.max(10.5, Math.min(19, scale * 0.2))
+  const ballY = stringY(ball.string, gap)
+  const ballSpot = at(ball.x, ballY, ball.z)
+  const shadowSpot = at(ball.x, ballY)
+  const ballRadius = dot(ballSpot.scale) + 2
+  const ink = (scale: number) => scale / 90
 
   return (
     <figure className="fretboard">
-      <svg viewBox="0 0 960 300" role="img" aria-label={label}>
-        <defs>
-          <radialGradient id="fb-ball" cx="0.36" cy="0.32" r="0.75">
-            <stop offset="0" stopColor="#5a5753" />
-            <stop offset="0.45" stopColor="#1f1d1b" />
-            <stop offset="1" stopColor="#0b0a09" />
-          </radialGradient>
-        </defs>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${size.width} ${size.height}`}
+        role="img"
+        aria-label={`Diapasón. ${describeEvent(current)}`}
+      >
+        {/* Canto y cara del mástil */}
+        <polygon
+          className="fb-edge"
+          points={poly({ x: first, y: bottom, z: 0 }, { x: last, y: bottom, z: 0 }, { x: last, y: bottom, z: -0.16 }, { x: first, y: bottom, z: -0.16 })}
+        />
+        <polygon className="fb-neck" points={flat(first, last, top, bottom)} />
+        {fret > 0 && <polygon className="fb-cell" points={flat(fret - 1, fret, top, bottom)} />}
 
-        {/* Mástil */}
-        <polygon className="fb-edge" points={pts(project(0, 1), project(1.02, 1), project(1.02, 1.06), project(0, 1.045))} />
-        <polygon className="fb-neck" points={pts(project(0, 0), project(1.02, 0), project(1.02, 1), project(0, 1))} />
-
-        {current.fret > 0 && (
-          <polygon
-            key={`cell-${current.fret}`}
-            className="fb-cell"
-            points={pts(
-              project(fretU(current.fret - 1), 0),
-              project(fretU(current.fret), 0),
-              project(fretU(current.fret), 1),
-              project(fretU(current.fret - 1), 1),
-            )}
-          />
+        {INLAYS.filter((n) => n > first && n <= last).flatMap((n) =>
+          (n % 12 === 0 ? [1.5, 3.5] : [2.5]).map((row) => {
+            const [x, y] = [n - 0.5, row * gap]
+            return (
+              <polygon
+                key={`${n}-${row}`}
+                className="fb-inlay"
+                points={poly({ x: x - 0.17, y, z: 0 }, { x, y: y - 0.1, z: 0 }, { x: x + 0.17, y, z: 0 }, { x, y: y + 0.1, z: 0 })}
+              />
+            )
+          }),
         )}
 
-        {INLAYS.filter((fret) => fret <= FRETS).map((fret) => {
-          const a = fretU(fret - 1)
-          const b = fretU(fret)
-          const pad = (b - a) * 0.22
-          return (
-            <polygon
-              key={fret}
-              className="fb-inlay"
-              points={pts(project(a + pad, 0.32), project(b - pad, 0.27), project(b - pad, 0.73), project(a + pad * 1.5, 0.68))}
-            />
-          )
-        })}
+        {/* Franja de la cuerda que suena */}
+        <polygon className="fb-lane" points={flat(first, last, stringY(string, gap) - gap * 0.36, stringY(string, gap) + gap * 0.36)} />
 
-        {Array.from({ length: FRETS }, (_, i) => i + 1).map((fret) => (
-          <line key={fret} className="fb-fret" {...xy(project(fretU(fret), 0), project(fretU(fret), 1))} />
+        {visible.map((n) => (
+          <line key={n} className={n === fret ? 'fb-fret is-active' : 'fb-fret'} {...line(n, top, n, bottom)} strokeWidth={3 * ink(at(n, 2.5 * gap).scale)} />
         ))}
+        {first === 0 && <polygon className="fb-nut" points={flat(-0.07, 0.03, top, bottom)} />}
 
-        <polygon className="fb-nut" points={pts(project(-0.012, -0.02), project(0.006, -0.02), project(0.006, 1.02), project(-0.012, 1.02))} />
-
-        {/* Cuerdas */}
-        {STRINGS.map((string) => {
-          const sv = stringV(string)
-          const active = string === current.string
-          const tag = project(-0.09, sv)
-          return (
-            <g key={string} className={active ? 'fb-string is-active' : 'fb-string'}>
-              <line {...xy(project(-0.07, sv), project(1.02, sv))} strokeWidth={0.8 + (string - 1) * 0.38} />
-              <text x={tag.x} y={tag.y + 5} className="fb-string-label">
-                {string} {openStringName(string)}
-              </text>
-            </g>
-          )
-        })}
-
-        <path className="fb-vibration" d={vibrationPath(0)} strokeWidth={1.6 + (current.string - 1) * 0.45}>
-          <animate
-            ref={vibrationRef}
-            attributeName="d"
-            dur="0.9s"
-            begin="indefinite"
-            fill="freeze"
-            values={VIBRATION.map(vibrationPath).join(';')}
+        {STRINGS.filter((n) => n !== string).map((n) => (
+          <line
+            key={n}
+            className={inChord(n) ? 'fb-string is-sounding' : 'fb-string'}
+            {...line(first === 0 ? -0.12 : first, stringY(n, gap), last, stringY(n, gap))}
+            strokeWidth={(1 + n * 0.38) * ink(at(shot.x, stringY(n, gap)).scale)}
           />
-        </path>
+        ))}
+        <path className="fb-vibration" d={ringing()} strokeWidth={4 * ink(shadowSpot.scale)} />
 
-        {/* Números de traste debajo del mástil; el que se pisa queda marcado. */}
-        {Array.from({ length: FRETS }, (_, i) => i + 1).map((fret) => {
-          const p = project((fretU(fret - 1) + fretU(fret)) / 2, 1.2)
-          const active = fret === current.fret
+        {first === 0 &&
+          STRINGS.map((n) => {
+            const p = at(-0.62, stringY(n, gap))
+            return (
+              <text key={n} className={n === string ? 'fb-string-label is-active' : 'fb-string-label'} x={p.x} y={p.y + 5}>
+                {size.width < 560 ? n : `${n} ${cipherName(STANDARD_TUNING[n])}`}
+              </text>
+            )
+          })}
+
+        {visible.map((n) => {
+          const p = at(n - 0.5, numberY(gap))
           return (
-            <g key={fret} className={active ? 'fb-fret-number is-active' : 'fb-fret-number'} transform={`translate(${p.x} ${p.y})`}>
-              {active && <circle key={pulseKey} r={14} />}
-              <text y={6}>{fret}</text>
-            </g>
+            <text key={n} className={n === fret ? 'fb-fret-number is-active' : 'fb-fret-number'} x={p.x} y={p.y + 6} style={{ fontSize: Math.max(15, p.scale * 0.24) }}>
+              {n}
+            </text>
           )
         })}
 
-        {/*
-          Círculos con el número de traste: el de la nota que suena (bajo la bola) y los de las dos
-          que vienen. El de la nota actual se queda mientras la bola lo presiona y se va cuando salta.
-        */}
-        {[current, ...ahead]
-          .map((event, order) => ({ event, order, p: notePoint(event) }))
+        {/* Próximas notas: la inmediata, llena; la siguiente, más tenue. */}
+        {ahead
+          .filter((event) => !event.rest && !event.tied)
+          .flatMap((event, order) =>
+            [event, ...(event.chord ?? [])].map((note) => ({ event, note, order, p: at(noteX(note.fret), stringY(note.string, gap)) })),
+          )
           .reverse()
-          .map(({ event, order, p }) => (
-            <g
-              key={event.index}
-              className={`fb-target${order === 0 ? ' is-current' : order === 1 ? ' is-next' : ' is-later'}`}
-              transform={`translate(${p.x} ${p.y})`}
-            >
+          .map(({ event, note, order, p }) => (
+            <g key={`${event.index}-${note.string}`} className={order === 0 ? 'fb-target' : 'fb-target is-later'} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
               <g className="fb-target-in">
-                <circle r={p.radius} />
-                <text y={p.radius * 0.36} style={{ fontSize: p.radius * 1.05 }}>
-                  {event.fret}
+                <circle r={dot(p.scale)} />
+                <text y={dot(p.scale) * 0.38} style={{ fontSize: dot(p.scale) * 1.1 }}>
+                  {note.fret}
                 </text>
               </g>
             </g>
           ))}
 
-        {/* La bola: una sola, salta a cada nota. */}
+        {/* Las demás notas del acorde, fijas en su sitio. */}
+        {chord.map((note) => {
+          const p = at(noteX(note.fret), stringY(note.string, gap))
+          return (
+            <g key={note.string} className="fb-ball" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
+              <circle r={dot(p.scale) + 1} />
+              <text y={(dot(p.scale) + 1) * 0.36} style={{ fontSize: dot(p.scale) * 1.05 }}>
+                {note.fret}
+              </text>
+            </g>
+          )
+        })}
+
+        {/* La bola: una sola, salta a cada nota. En un silencio espera, hueca, sobre la que viene. */}
         <ellipse
-          ref={shadowRef}
           className="fb-ball-shadow"
-          style={ballStyle}
-          cx={2}
-          cy={point.radius * 0.7}
-          rx={point.radius * 0.95}
-          ry={point.radius * 0.32}
+          cx={shadowSpot.x}
+          cy={shadowSpot.y + ballRadius * 0.7}
+          rx={ballRadius * (1 - Math.min(0.5, ball.z * 0.4))}
+          ry={ballRadius * 0.34}
         />
-        <g ref={ballRef} className="fb-ball" style={ballStyle}>
-          <circle r={point.radius * 0.8} fill="url(#fb-ball)" />
-          <ellipse
-            className="fb-ball-shine"
-            cx={-point.radius * 0.28}
-            cy={-point.radius * 0.34}
-            rx={point.radius * 0.22}
-            ry={point.radius * 0.13}
-          />
+        <g className={current.rest ? 'fb-ball is-resting' : 'fb-ball'} transform={`translate(${ballSpot.x.toFixed(1)} ${ballSpot.y.toFixed(1)})`}>
+          <circle r={ballRadius} />
+          <text y={ballRadius * 0.36} style={{ fontSize: ballRadius * 1.05 }}>
+            {fret}
+          </text>
         </g>
       </svg>
       <figcaption className="fb-legend">
@@ -284,11 +290,9 @@ export function Fretboard({ current, upcoming, pulseKey, noteSeconds }: Fretboar
           <span className="fb-legend-ball" aria-hidden="true" /> Nota que suena
         </span>
         <span>
-          <span className="fb-legend-target" aria-hidden="true">
-            2
-          </span>{' '}
-          Próximas notas: el número es el traste (0 = al aire)
+          <span className="fb-legend-target" aria-hidden="true" /> Próximas notas
         </span>
+        <span>El número es el traste (0 = al aire)</span>
       </figcaption>
     </figure>
   )

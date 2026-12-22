@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eyebrow, GuitarPlayer, HeroScore, LogoMark } from './Art'
+import { Eyebrow, HeroScore, LogoMark } from './Art'
+import { Guitarist } from './Guitarist'
 import { HeroDemo } from './HeroDemo'
 import { LessonDrop } from './LessonDrop'
 import { usePointerDepth, useReducedMotion, useReveal, useSectionTone } from './motion'
@@ -11,7 +12,7 @@ interface LandingProps {
   /** Abre la práctica de ejemplo. */
   onStart: () => void
   /** La lección quedó guardada en privado; abre la práctica para analizarla. */
-  onUploaded: (fileName: string) => void
+  onUploaded: (documentId: number) => void
 }
 
 const ROTATING = ['nota a nota', 'a tu ritmo', 'sin mirar']
@@ -311,16 +312,16 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
               <p>Todo lo que se ve también se dice: nota, cuerda, traste, dedo y resultado.</p>
               <div className="announce" aria-hidden="true">
                 <p className="announce-head">
-                  <span>🔔 MiGui</span>
+                  <span>MiGui</span>
                   <span>nota 4</span>
                 </p>
                 <p>
                   <strong>Casi:</strong> tu dedo está en el traste 2. Muévelo al traste 1.
                 </p>
                 <p className="announce-actions">
-                  <span>✅ Ya está</span>
-                  <span>🔁 Repetir</span>
-                  <span>🐢 Más lento</span>
+                  <span>Ya está</span>
+                  <span>Repetir</span>
+                  <span>Más lento</span>
                 </p>
               </div>
             </article>
@@ -348,7 +349,7 @@ export function Landing({ onStart, onUploaded }: LandingProps) {
               </p>
               <p className="night-fine">Acompañamiento, no examen: MiGui corrige con respeto y te da el siguiente paso.</p>
             </div>
-            <GuitarPlayer className="night-player" />
+            <Guitarist className="night-player" />
           </div>
         </section>
 

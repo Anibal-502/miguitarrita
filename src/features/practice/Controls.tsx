@@ -2,54 +2,45 @@ import type { AnnouncePolicy } from '../a11y/useAnnouncer'
 import { POLICY_LABELS } from '../a11y/useAnnouncer'
 import type { TransportStatus } from './transport'
 
-interface ControlsProps {
+interface PlayerBarProps {
   status: TransportStatus
   speed: number
-  policy: AnnouncePolicy
-  voice: boolean
+  cameraActive: boolean
   onToggle: () => void
-  onRestart: () => void
   onStep: (delta: number) => void
   onRepeatNote: () => void
   onSpeed: (speed: number) => void
-  onPolicy: (policy: AnnouncePolicy) => void
-  onVoice: (voice: boolean) => void
+  onCamera: () => void
+  onOptions: () => void
 }
 
-const SPEEDS = [50, 75, 100]
-
-export function Controls(props: ControlsProps) {
+/** Lo fundamental para practicar, siempre a mano al pie de la pantalla. */
+export function PlayerBar(props: PlayerBarProps) {
   const percent = Math.round(props.speed * 100)
   const playing = props.status === 'playing'
 
   return (
-    <section className="dash-card controls" aria-labelledby="controls-title">
-      <h2 id="controls-title" className="sr-only">
-        Reproducción
-      </h2>
-      <button type="button" className="btn btn-primary btn-play" onClick={props.onToggle} aria-keyshortcuts="Space">
-        <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
-        {playing ? 'Pausar' : props.status === 'finished' ? 'Tocar otra vez' : 'Reproducir'}
-      </button>
-      <div className="transport-grid">
-        <button type="button" className="btn" onClick={() => props.onStep(-1)} aria-keyshortcuts="ArrowLeft">
-          <span aria-hidden="true">←</span> Anterior
+    <section id="opciones" className="player" aria-label="Controles de práctica" tabIndex={-1}>
+      <div className="player-transport">
+        <button type="button" className="btn player-step" onClick={() => props.onStep(-1)} aria-keyshortcuts="ArrowLeft">
+          <span aria-hidden="true">←</span>
+          <span className="player-word">Anterior</span>
         </button>
-        <button type="button" className="btn" onClick={() => props.onStep(1)} aria-keyshortcuts="ArrowRight">
-          Siguiente <span aria-hidden="true">→</span>
+        <button type="button" className="btn btn-primary player-play" onClick={props.onToggle} aria-keyshortcuts="Space">
+          <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+          {playing ? 'Pausar' : props.status === 'finished' ? 'Tocar otra vez' : 'Reproducir'}
         </button>
-        <button type="button" className="btn" onClick={props.onRepeatNote} aria-keyshortcuts="N">
-          Repetir nota
+        <button type="button" className="btn player-step" onClick={() => props.onStep(1)} aria-keyshortcuts="ArrowRight">
+          <span className="player-word">Siguiente</span>
+          <span aria-hidden="true">→</span>
         </button>
-        <button type="button" className="btn" onClick={props.onRestart} aria-keyshortcuts="R">
-          Desde el inicio
+        <button type="button" className="btn player-repeat" onClick={props.onRepeatNote} aria-keyshortcuts="N">
+          Repetir<span className="player-long"> nota</span>
         </button>
       </div>
 
-      <div className="field">
-        <label htmlFor="speed-range">
-          Velocidad <output htmlFor="speed-range">{percent} %</output>
-        </label>
+      <div className="player-speed">
+        <label htmlFor="speed-range">Velocidad</label>
         <input
           id="speed-range"
           type="range"
@@ -60,24 +51,73 @@ export function Controls(props: ControlsProps) {
           aria-valuetext={`${percent} por ciento`}
           onChange={(e) => props.onSpeed(Number(e.target.value) / 100)}
         />
-        <div className="speed-presets" role="group" aria-label="Velocidades rápidas">
-          {SPEEDS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="chip"
-              aria-pressed={percent === value}
-              onClick={() => props.onSpeed(value / 100)}
-            >
-              {value} %
-            </button>
-          ))}
-        </div>
+        <output htmlFor="speed-range">{percent} %</output>
       </div>
 
-      <label className="field">
-        <span>Anuncios del lector de pantalla</span>
-        <select value={props.policy} onChange={(e) => props.onPolicy(e.target.value as AnnouncePolicy)}>
+      <div className="player-more">
+        <button type="button" className="btn" onClick={props.onCamera} aria-pressed={props.cameraActive}>
+          Cámara
+        </button>
+        <button type="button" className="btn player-options" onClick={props.onOptions} aria-haspopup="dialog">
+          Más
+          <span className="sr-only"> funciones</span>
+        </button>
+      </div>
+    </section>
+  )
+}
+
+interface PlaybackOptionsProps {
+  speed: number
+  onSpeed: (speed: number) => void
+  onRestart: () => void
+}
+
+/** Atajos de reproducción que no caben en la barra. */
+export function PlaybackOptions({ speed, onSpeed, onRestart }: PlaybackOptionsProps) {
+  const percent = Math.round(speed * 100)
+  return (
+    <section className="dash-card" aria-labelledby="playback-title">
+      <h2 id="playback-title">Reproducción</h2>
+      <button type="button" className="btn" onClick={onRestart} aria-keyshortcuts="R">
+        Desde el inicio
+      </button>
+      <div className="options-presets" role="group" aria-label="Velocidades rápidas">
+        {[50, 75, 100].map((value) => (
+          <button key={value} type="button" className="chip" aria-pressed={percent === value} onClick={() => onSpeed(value / 100)}>
+            {value} %
+          </button>
+        ))}
+      </div>
+      <p className="controls-help">
+        <kbd>Espacio</kbd> tocar · <kbd>←</kbd> <kbd>→</kbd> notas · <kbd>N</kbd> repetir · <kbd>R</kbd> inicio
+      </p>
+    </section>
+  )
+}
+
+interface VoiceBarProps {
+  policy: AnnouncePolicy
+  voice: boolean
+  onPolicy: (policy: AnnouncePolicy) => void
+  onVoice: (voice: boolean) => void
+}
+
+/** La voz guía y cuánto habla, siempre a la vista sobre la cámara. */
+export function VoiceBar({ policy, voice, onPolicy, onVoice }: VoiceBarProps) {
+  return (
+    <section className="voice-bar" aria-labelledby="voice-title">
+      <h2 id="voice-title" className="sr-only">
+        Asistente de voz
+      </h2>
+      <button type="button" className="btn voice-switch" role="switch" aria-checked={voice} onClick={() => onVoice(!voice)}>
+        <span className="voice-dot" aria-hidden="true" />
+        Asistente de voz
+        <span aria-hidden="true">{voice ? 'activado' : 'apagado'}</span>
+      </button>
+      <label className="voice-when">
+        <span>Habla</span>
+        <select value={policy} onChange={(e) => onPolicy(e.target.value as AnnouncePolicy)}>
           {(Object.keys(POLICY_LABELS) as AnnouncePolicy[]).map((key) => (
             <option key={key} value={key}>
               {POLICY_LABELS[key]}
@@ -85,15 +125,6 @@ export function Controls(props: ControlsProps) {
           ))}
         </select>
       </label>
-
-      <label className="field-check">
-        <input type="checkbox" checked={props.voice} onChange={(e) => props.onVoice(e.target.checked)} />
-        <span>Voz guía: lee en voz alta cada nota</span>
-      </label>
-
-      <p className="controls-help">
-        <kbd>Espacio</kbd> tocar · <kbd>←</kbd> <kbd>→</kbd> notas · <kbd>N</kbd> repetir · <kbd>R</kbd> inicio
-      </p>
     </section>
   )
 }

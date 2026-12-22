@@ -1,6 +1,6 @@
 import type { NeckPosition } from './fretboardMapping'
 import { fingerName, stringName } from './music'
-import type { Finger, NoteEvent } from './types'
+import type { Finger, NoteEvent, PlacedNote } from './types'
 
 export interface FingertipReading {
   finger: Exclude<Finger, 0>
@@ -20,7 +20,7 @@ const samePlace = (a: NeckPosition | null, event: Pick<NoteEvent, 'string' | 'fr
   a !== null && a.string === event.string && a.fret === event.fret
 
 /** Compara las yemas detectadas con la nota esperada. Es una estimación de posición, no del sonido. */
-export function checkFingering(expected: NoteEvent, tips: FingertipReading[]): FingeringCheck {
+export function checkFingering(expected: PlacedNote, tips: FingertipReading[]): FingeringCheck {
   if (tips.length === 0) return { kind: 'no-hand' }
 
   if (expected.fret === 0) {
@@ -40,7 +40,7 @@ export function isPositive(check: FingeringCheck): boolean {
 }
 
 /** Frase amable y concreta para la persona, siempre como estimación. */
-export function fingeringMessage(check: FingeringCheck, expected: NoteEvent): string {
+export function fingeringMessage(check: FingeringCheck, expected: PlacedNote): string {
   const target =
     expected.fret === 0
       ? `${stringName(expected.string)} al aire`
@@ -61,4 +61,10 @@ export function fingeringMessage(check: FingeringCheck, expected: NoteEvent): st
     case 'open-blocked':
       return `Parece que hay un dedo sobre la ${stringName(expected.string)} (traste ${check.fret}). Para esta nota, suéltala y tócala al aire.`
   }
+}
+
+/** Revisa todas las notas de un evento; devuelve la primera por corregir o, si van bien, la principal. */
+export function checkEvent(event: NoteEvent, tips: FingertipReading[]): { check: FingeringCheck; note: PlacedNote } {
+  const results = [event, ...(event.chord ?? [])].map((note) => ({ note, check: checkFingering(note, tips) }))
+  return results.find(({ check }) => !isPositive(check)) ?? results[0]
 }
