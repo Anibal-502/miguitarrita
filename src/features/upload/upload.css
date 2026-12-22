@@ -105,9 +105,54 @@
   color: var(--text-muted);
 }
 
-.book progress {
+.reading-bar {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+
+.reading-percent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-percent strong {
+  min-width: 4ch;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.reading-bar progress {
+  appearance: none;
   width: 100%;
-  accent-color: var(--accent);
+  height: 0.75rem;
+  border: 1px solid #0a0a0a;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.reading-bar progress::-webkit-progress-bar {
+  background: #fff;
+}
+
+.reading-bar progress::-webkit-progress-value {
+  background: var(--mark, #c8102e);
+  transition: width 0.5s linear;
+}
+
+.reading-bar progress::-moz-progress-bar {
+  background: var(--mark, #c8102e);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-bar progress::-webkit-progress-value {
+    transition: none;
+  }
 }
 
 .book-range,

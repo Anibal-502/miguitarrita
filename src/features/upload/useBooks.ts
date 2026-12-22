@@ -6,6 +6,7 @@ import { readPages } from '../analysis/bookReader'
 import { createLessonSaver, type LessonChange } from '../practice/userPractices'
 import { openBook } from './bookFiles'
 import { listDocuments, type StudyDocument } from './documentsStore'
+import { type PageProgress, readingPercent } from './readingPercent'
 
 export interface BookProgress {
   documentId: number
@@ -16,12 +17,17 @@ export interface BookProgress {
   /** Última página que empezó a leerse, y las que siguen en camino. */
   page: number | null
   active: number[]
+  /** De 0 a 100; solo es 100 al terminar. */
+  percent: number
+  /** Qué página y compás se leen ahora. */
+  detail: string
   message: string
   /** Lo que se anuncia: menos que `message`, para no hablar en cada página de un libro largo. */
   notice: string
 }
 
-const ANNOUNCE_EVERY = 10
+/** Se anuncia cada cuarto del camino, no cada compás. */
+const ANNOUNCE_EVERY = 25
 /** Una pieza corta se convierte al subirla; un libro largo espera a que la persona elija las páginas. */
 export const AUTO_PAGES = 10
 
@@ -107,8 +113,28 @@ export function useBooks(onLessons: (change: LessonChange) => void, uploadedId?:
       const say = (message: string) => ({ message, notice: message })
       const change = (fields: Partial<StudyDocument>) =>
         setDocuments((previous) => previous.map((d) => (d.id === doc.id ? { ...d, ...fields } : d)))
-      const active = new Set<number>()
-      setProgress({ documentId: doc.id, total: 0, done: 0, phase: 'opening', page: null, active: [], ...say(`Abriendo “${doc.file_name}”…`) })
+      const active = new Map<number, PageProgress>()
+      let total = 0
+      let done = 0
+      let announced = 0
+      const tick = () => {
+        const percent = readingPercent(total, done, active.values(), Date.now())
+        const [current] = active
+        const detail = !current
+          ? ''
+          : current[1].measures > 0
+            ? `Página ${current[0]}: compás ${Math.min(current[1].done + 1, current[1].measures)} de ${current[1].measures}`
+            : `Mirando la página ${current[0]}…`
+        // Una página que falla y se repite no hace retroceder la barra.
+        setProgress((p) => (p && !leave.signal.aborted ? { ...p, percent: Math.max(p.percent, percent), detail } : p))
+        const quarter = Math.floor(percent / ANNOUNCE_EVERY) * ANNOUNCE_EVERY
+        if (quarter > announced && !paused.signal.aborted) {
+          announced = quarter
+          show({ notice: `Lectura al ${quarter} %.` })
+        }
+      }
+      const timer = setInterval(tick, 500)
+      setProgress({ documentId: doc.id, total: 0, done: 0, phase: 'opening', page: null, active: [], percent: 0, detail: '', ...say(`Abriendo “${doc.file_name}”…`) })
 
       const book = openBook(doc)
       try {
@@ -144,24 +170,28 @@ export function useBooks(onLessons: (change: LessonChange) => void, uploadedId?:
         }
 
         if (pages.length > 0) await updateDocument(doc.id, { status: 'analyzing' })
+        total = pages.length
         show({
-          total: pages.length,
+          total,
           phase: 'reading',
           ...say(pages.length > 0 ? `Leyendo ${plural(pages.length, 'página', 'páginas')}…` : 'Preparando lecciones…'),
         })
-        let done = 0
         const result = await readPages({
           pages,
           paused: paused.signal,
           signal: leave.signal,
-          readPage: async (page, signal) => readPage(doc.id, page, await source.image(page), signal),
+          readPage: async (page, signal) =>
+            readPage(doc.id, page, await source.image(page), signal, (written, measures) => {
+              const current = active.get(page)
+              if (current) active.set(page, { ...current, done: written, measures })
+            }),
           onStart: (page) => {
-            active.add(page)
-            show({ page, active: [...active] })
+            active.set(page, { startedAt: Date.now(), done: 0, measures: 0 })
+            show({ page, active: [...active.keys()] })
           },
           onFail: (page) => {
             active.delete(page)
-            show({ active: [...active] })
+            show({ active: [...active.keys()] })
           },
           onPage: (page, found) => {
             readings.set(page, found)
@@ -170,10 +200,8 @@ export function useBooks(onLessons: (change: LessonChange) => void, uploadedId?:
             change({ readPages: [...readings.keys()].sort((a, b) => a - b) })
             const what = found.lessons.length === 0 ? 'sin música' : plural(found.lessons.length, 'lección', 'lecciones')
             const message = `Página ${page} leída: ${what}. ${done} de ${pages.length}.`
-            show({ done, active: [...active], message })
-            if (done % ANNOUNCE_EVERY === 0 && done < pages.length && !paused.signal.aborted) {
-              show({ notice: `${done} de ${pages.length} páginas leídas.` })
-            }
+            show({ done, active: [...active.keys()], message })
+            tick()
             requestSave()
           },
         })
@@ -194,11 +222,12 @@ export function useBooks(onLessons: (change: LessonChange) => void, uploadedId?:
           failed.length > 0 &&
             `No se ${failed.length === 1 ? 'pudo leer la página' : 'pudieron leer las páginas'} ${pageRanges(failed)}. ${result.failed[0].message} Puedes intentarlo de nuevo.`,
         ]
-        show({ phase: 'done', active: [], ...say(parts.filter(Boolean).join(' ')) })
+        show({ phase: 'done', active: [], percent: 100, detail: '', ...say(parts.filter(Boolean).join(' ')) })
       } catch (error) {
         const why = error instanceof Error ? `No se pudo leer el libro: ${error.message}` : 'No se pudo leer el libro.'
         show({ phase: 'done', active: [], ...say(why) })
       } finally {
+        clearInterval(timer)
         book.release()
         if (leaveRef.current === leave) leaveRef.current = null
       }

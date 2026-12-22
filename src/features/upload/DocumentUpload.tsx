@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from 'react'
 import type { Practice } from '../../core/types'
 import { supabase } from '../../lib/supabase'
 import { bookName, MAX_FILE_MB, STATUS_LABELS, type StudyDocument, uploadDocument } from './documentsStore'
+import { ReadingBar } from './ReadingBar'
 import { AUTO_PAGES, type BookProgress, type Books } from './useBooks'
 import './upload.css'
 
@@ -43,7 +44,7 @@ function BookItem({ doc, lessons, progress, busy, onRead, onPause, onOpen }: Boo
       </p>
 
       {running && (
-        <progress max={mine.total || 1} value={mine.total ? mine.done : undefined} aria-label={`Lectura de ${name}`} />
+        <ReadingBar progress={mine} name={name} />
       )}
 
       {!running && !complete && pageCount > 1 && (
