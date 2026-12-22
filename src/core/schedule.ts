@@ -23,3 +23,10 @@ export function eventSeconds(event: Pick<NoteEvent, 'beats'>, tempo: number, spe
 export function totalBeats(events: Pick<NoteEvent, 'beats'>[]): number {
   return events.reduce((sum, event) => sum + event.beats, 0)
 }
+
+/** Tiempos que suena una nota contando las ligadas que la prolongan. */
+export function heldBeats(events: NoteEvent[], index: number): number {
+  let beats = events[index].beats
+  for (let i = index + 1; events[i]?.tied; i++) beats += events[i].beats
+  return beats
+}

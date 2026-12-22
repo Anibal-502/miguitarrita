@@ -6,7 +6,7 @@ import {
   noteName,
   pitchAt,
   positionText,
-  shortNoteName,
+  cipherName,
   stringName,
 } from './music'
 
@@ -15,7 +15,7 @@ describe('nombres de notas', () => {
     expect(noteName(60)).toBe('Do')
     expect(noteName(61)).toBe('Do sostenido')
     expect(noteName(55)).toBe('Sol')
-    expect(shortNoteName(66)).toBe('Fa♯')
+    expect(cipherName(66)).toBe('F♯')
   })
 
   it('calcula la frecuencia del La 440', () => {
