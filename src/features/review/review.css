@@ -34,7 +34,8 @@
   font-size: 0.9rem;
 }
 
-.review-title-field input,
+.review-fields input,
+.review-fields select,
 .review-table input,
 .review-table select {
   min-height: 2.5rem;
@@ -55,7 +56,10 @@
   width: 4.5rem;
 }
 
+/* Posicionada para que los textos ocultos de la tabla no ensanchen la página. */
 .review-scroll {
+  position: relative;
+  min-width: 0;
   overflow-x: auto;
 }
 
@@ -78,7 +82,7 @@
   color: var(--text-muted);
 }
 
-.review-table tr.is-flagged {
+.review-table tbody.is-flagged {
   background: rgba(242, 165, 65, 0.1);
 }
 
@@ -106,4 +110,64 @@
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.review-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+}
+
+.review-fields .review-title-field {
+  flex: 1 1 16rem;
+}
+
+.review-fields input[type='number'] {
+  width: 5rem;
+}
+
+.review-meter {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.review-meter legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.review-doubt {
+  white-space: normal !important;
+  font-weight: 600;
+  color: var(--mark, #c8102e);
+}
+
+.review-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.review-page {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  justify-self: start;
+  border: 1px solid var(--border);
+}
+
+.reading-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--mark, #c8102e);
+  background: #fff;
+}
+
+.reading-notice p {
+  margin: 0;
 }

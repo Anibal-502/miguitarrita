@@ -1,22 +1,22 @@
 /*
- * Pantalla de práctica: escenario en tres cuadros (notas, cámara y mástil), partitura y
- * tablatura debajo, y un panel de opciones a la derecha. Misma tinta y papel que la portada.
+ * Pantalla de práctica: qué tocar, las manos y el mástil a todo el ancho; partitura debajo.
+ * Lo fundamental va en la barra del pie y el resto en un panel que se abre al pedirlo.
+ * Blanco, negro y rojo como la portada: el rojo solo señala lo que se está tocando.
  */
 
 .practice-page {
-  --paper: #fbf9f4;
-  --paper-deep: #f2eee4;
-  --ink: #151413;
-  --ink-soft: #46423c;
-  --rule: #151413;
-  --mark: #a3261d;
-  --display: 'Bodoni Moda', 'Bodoni 72', Didot, 'Times New Roman', serif;
-  --text: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+  --paper: #ffffff;
+  --paper-deep: #f6f3f3;
+  --ink: #0a0a0a;
+  --ink-soft: #555555;
+  --rule: #0a0a0a;
+  --mark: #c8102e;
+  --text: Inter, 'Segoe UI', system-ui, sans-serif;
 
   /* Variables que usan los componentes existentes (ruta, carga, revisión, partitura). */
   --bg: var(--paper);
   --surface: #fff;
-  --border: #d9d4c8;
+  --border: #dedada;
   --text-muted: var(--ink-soft);
   --accent: var(--ink);
   --accent-strong: var(--ink);
@@ -26,7 +26,7 @@
   --sans: var(--text);
 
   min-height: 100vh;
-  background: var(--paper);
+  background: var(--paper-deep);
   color: var(--ink);
   font-family: var(--text);
 }
@@ -44,8 +44,7 @@
 .practice-page h1,
 .practice-page h2,
 .practice-page h3 {
-  font-family: var(--display);
-  letter-spacing: 0;
+  letter-spacing: -0.03em;
 }
 
 /* ───────── Barra superior ───────── */
@@ -54,15 +53,14 @@
   display: flex;
   align-items: center;
   gap: clamp(1rem, 3vw, 2.5rem);
-  padding: 0.9rem clamp(1rem, 3vw, 2rem);
+  padding: 0.55rem clamp(1rem, 3vw, 2rem);
   border-bottom: 1px solid var(--rule);
   background: var(--paper);
 }
 
 .practice-wordmark {
-  font-family: var(--display);
-  font-style: italic;
   font-weight: 800;
+  letter-spacing: -0.045em;
   font-size: 1.6rem;
   color: var(--ink);
   text-decoration: none;
@@ -120,80 +118,6 @@
   }
 }
 
-/* ───────── Distribución ───────── */
-
-.practice-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(19rem, 24vw, 23rem);
-  align-items: start;
-}
-
-.practice-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  min-width: 0;
-  border-right: 1px solid var(--rule);
-}
-
-.practice-main:focus {
-  outline: none;
-}
-
-@media (max-width: 1000px) {
-  .practice-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .practice-main {
-    border-right: 0;
-  }
-}
-
-/* ───────── Escenario: tres cuadros separados por tinta ───────── */
-
-.stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  grid-template-areas:
-    'now camera'
-    'neck neck';
-  gap: 4px;
-  background: var(--ink);
-  border-bottom: 4px solid var(--ink);
-}
-
-.stage-now {
-  grid-area: now;
-  background: var(--paper);
-  min-width: 0;
-}
-
-.stage-camera {
-  grid-area: camera;
-  min-width: 0;
-  min-height: 17rem;
-}
-
-.stage-neck {
-  grid-area: neck;
-  min-width: 0;
-  background: var(--paper);
-  padding: 0.5rem clamp(0.5rem, 2vw, 1.5rem) 0;
-}
-
-@media (max-width: 720px) {
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'now'
-      'neck'
-      'camera';
-  }
-  .stage-camera {
-    min-height: 11rem;
-  }
-}
-
 .tile-label {
   display: flex;
   align-items: baseline;
@@ -230,135 +154,29 @@
   color: var(--ink-soft);
 }
 
-.now-main {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem 1.4rem;
-  padding: 0.25rem 1.25rem 0;
-}
-
 .practice-page .now-note {
   margin: 0;
-  font-family: var(--display);
-  font-size: clamp(3.6rem, 7vw, 5.6rem);
-  font-weight: 700;
-  line-height: 0.95;
-  color: var(--mark);
-}
-
-.practice-page .now-details {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0;
-}
-
-.practice-page .now-details div {
-  display: grid;
-  grid-template-columns: 4.2rem minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.5rem;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.practice-page .now-details dt {
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.practice-page .now-details dd {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-/* Las dos manos: qué dedo pisa (izquierda) y cuál pulsa (derecha). */
-
-.hands {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin: 1rem 1.25rem 0;
-}
-
-.hand {
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
+  /* Sin remates finos: es lo único escrito y debe leerse con baja visión. */
+  font-family: var(--text);
+  font-weight: 800;
+  line-height: 1;
   text-align: center;
+  color: var(--mark);
+  font-size: clamp(4rem, 6vw, 6rem);
 }
 
-.hand-svg {
-  display: block;
-  width: 100%;
-  max-width: 7.5rem;
-  height: auto;
+.practice-page .now-note.is-chord > span[aria-hidden] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1em 0.3em;
+  max-width: 5.5em;
+  font-size: 0.5em;
 }
 
-.hand-part,
-.hand-palm {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  transition: fill 0.25s ease;
-}
-
-.hand-part.is-active {
-  fill: var(--mark);
-  stroke: var(--mark);
-}
-
-.hand-label {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 12px;
-  text-anchor: middle;
-  fill: var(--ink-soft);
-}
-
-.hand-label.is-active {
-  fill: #fff;
-  font-size: 14px;
-}
-
-.hand figcaption {
-  display: grid;
-  gap: 0.1rem;
-  font-size: 0.85rem;
-  line-height: 1.3;
-  color: var(--ink-soft);
-}
-
-.hand figcaption strong {
-  font-family: var(--display);
-  font-size: 1.05rem;
-  color: var(--ink);
-}
-
-.now-hint {
-  font-weight: 400;
-  font-style: italic;
-  font-size: 0.85em;
-  color: var(--ink-soft);
-}
-
-
-.practice-page .now-next {
-  margin: auto 0 0;
-  padding: 1rem 1.25rem 0;
-  font-size: 0.95rem;
-  color: var(--ink-soft);
-}
-
-.practice-page .now-next strong {
-  color: var(--ink);
+.practice-page .now-note.is-rest {
+  font-family: 'Noto Music', serif;
+  color: var(--text-muted, #59656d);
 }
 
 /* Cuadro inferior: mástil */
@@ -414,13 +232,12 @@
 
 .sheet-head h2 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.35rem;
+  font-weight: 700;
 }
 
 .sheet-head p {
   margin: 0;
-  font-style: italic;
   color: var(--ink-soft);
 }
 
@@ -441,37 +258,9 @@
   color: var(--ink-soft);
 }
 
-/* ───────── Panel de opciones ───────── */
-
-.dashboard {
-  position: sticky;
-  top: 0;
-  max-height: 100vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 0;
-  min-width: 0;
-  background: var(--paper-deep);
-}
-
-.dashboard:focus {
-  outline: none;
-}
-
-@media (max-width: 1000px) {
-  .dashboard {
-    position: static;
-    max-height: none;
-    border-top: 4px solid var(--ink);
-  }
-}
-
 .practice-page .dash-card,
-.practice-page .dashboard .route,
-.practice-page .dashboard .upload {
+.practice-page .options .route,
+.practice-page .options .upload {
   display: grid;
   gap: 0.85rem;
   margin: 0;
@@ -483,7 +272,7 @@
   box-shadow: none;
 }
 
-.practice-page .dashboard h2 {
+.practice-page .options h2 {
   font-size: 1.25rem;
   font-weight: 600;
   margin: 0;
@@ -554,23 +343,6 @@
   cursor: not-allowed;
 }
 
-.btn-play {
-  width: 100%;
-  min-height: 3.4rem !important;
-  font-size: 1.15rem !important;
-}
-
-.transport-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.transport-grid .btn {
-  font-size: 0.88rem !important;
-  padding-inline: 0.6rem !important;
-}
-
 .practice-page .field {
   display: grid;
   gap: 0.45rem;
@@ -603,28 +375,6 @@
   background: #fff;
   border: 1.5px solid var(--ink);
   border-radius: 0.5rem;
-}
-
-.speed-presets {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.chip {
-  flex: 1;
-  min-height: 2.3rem;
-  font: inherit;
-  font-size: 0.88rem;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--ink);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.chip[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
 }
 
 .practice-page .field-check {
@@ -710,9 +460,634 @@
   accent-color: var(--mark);
 }
 
-/* El mástil cede altura para que la partitura asome en pantallas bajas. */
-.practice-page .fretboard svg {
+/* ───────── Distribución: hojas blancas sobre gris claro ───────── */
+
+.practice-bar {
+  border-bottom: 1px solid var(--border);
+}
+
+.practice-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 0.75rem;
+}
+
+.practice-main:focus,
+.player:focus {
+  outline: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'now voice'
+    'now camera';
+  gap: 0.75rem;
+}
+
+/* Diapasón y partitura, uno al lado del otro: la misma nota en los dos. */
+.music {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 1000px) {
+  .music {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage > *,
+.music > * {
+  min-width: 0;
+  border-radius: 1.5rem;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.stage-now {
+  grid-area: now;
+}
+
+.stage-camera {
+  grid-area: camera;
+}
+
+/* El asistente de voz, justo encima de la cámara. */
+.voice-bar {
+  grid-area: voice;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.voice-switch {
+  gap: 0.55rem;
+}
+
+.voice-switch > span:last-child {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.voice-dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.practice-page .voice-switch[aria-checked='true'] {
+  background: var(--mark);
+  border-color: var(--mark);
+  color: #fff;
+}
+
+.voice-switch[aria-checked='true'] .voice-dot {
+  background: currentColor;
+}
+
+.voice-when {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.voice-when select {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.6rem;
+  font: 500 1rem var(--text);
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.7rem;
+}
+
+.stage-neck {
+  padding: 0 0 0.8rem;
+}
+
+.stage-error {
+  border-radius: 0.8rem;
+}
+
+/* La nota arriba y las manos debajo, en el cuadro chico; la cámara lleva el grande. */
+.now-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+/* Las manos: dibujos propios a tinta, y en rojo lo que se está tocando */
+
+.hands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.hand-svg {
   display: block;
   width: 100%;
-  max-height: min(24rem, 40vh);
+  height: clamp(11rem, calc(100vh - 37rem), 20rem);
+}
+
+.hand-skin {
+  fill: #fff;
+}
+
+.hand-nut {
+  fill: var(--ink);
+}
+
+.hand-line,
+.hand-crease,
+.hand-string {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hand-crease {
+  stroke-width: 7;
+}
+
+.hand-crease.is-strong {
+  stroke-width: 11;
+}
+
+.hand-crease.is-dashed {
+  stroke-width: 6;
+  stroke-dasharray: 34 20;
+}
+
+.hand-nail,
+.hand-fret {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 10;
+  stroke-linejoin: round;
+}
+
+.hand-string {
+  stroke: #777;
+  stroke-width: 7;
+}
+
+.hand-string.is-on {
+  stroke: var(--mark);
+  stroke-width: 18;
+}
+
+.hand-string.is-sounding {
+  animation: hands-vibrate 0.7s ease-out;
+}
+
+.hand-red {
+  fill: var(--mark);
+}
+
+.hand-finger.is-active .hand-nail {
+  fill: #fde7ea;
+}
+
+.hand-tag {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.hand-finger.is-active .hand-tag {
+  stroke: none;
+}
+
+.hand-tag-text {
+  fill: var(--ink);
+  font: 800 62px var(--text);
+  text-anchor: middle;
+}
+
+.hand-finger.is-active .hand-tag-text {
+  fill: var(--mark);
+}
+
+/* La mano derecha va hasta la cuerda que toca; el dedo que pisa baja hasta la suya. */
+.hand-move,
+.hand-press {
+  transition: transform 0.18s ease-out;
+}
+
+@keyframes hands-vibrate {
+  0%,
+  30%,
+  60% {
+    transform: translate(8px, 6px);
+  }
+  15%,
+  45%,
+  75% {
+    transform: translate(-8px, -6px);
+  }
+}
+
+/* ───────── Barra del pie: lo fundamental ───────── */
+
+.player {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem clamp(1rem, 3vw, 2.5rem);
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.5rem) calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -16px 36px -28px rgba(0, 0, 0, 0.5);
+}
+
+.player-transport,
+.player-more {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.practice-page .player .btn {
+  white-space: nowrap;
+}
+
+.practice-page .player-play {
+  min-width: 9.5rem;
+}
+
+.player-speed {
+  flex: 0 1 20rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.95rem;
+}
+
+.player-speed label {
+  font-weight: 700;
+}
+
+.player-speed input {
+  flex: 1;
+  min-width: 4rem;
+  height: 2.75rem;
+  accent-color: var(--mark);
+}
+
+.player-speed output {
+  min-width: 3.4rem;
+  text-align: right;
+}
+
+.practice-page .player .btn[aria-pressed='true'] {
+  background: var(--mark);
+  border-color: var(--mark);
+  color: #fff;
+}
+
+/* El foco del teclado nunca queda tapado por la barra. */
+.practice-main :focus {
+  scroll-margin-block: 1rem 7rem;
+}
+
+/* ───────── Pestaña y panel con el resto de funciones ───────── */
+
+.options-tab {
+  position: fixed;
+  right: 0;
+  top: 42%;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.1rem 0.55rem;
+  writing-mode: vertical-rl;
+  font: 700 0.95rem var(--text);
+  color: #fff;
+  background: var(--mark);
+  border: 0;
+  border-radius: 0.9rem 0 0 0.9rem;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: padding 0.2s;
+}
+
+.options-tab:hover {
+  padding-right: 0.95rem;
+}
+
+.practice-page .options-tab:focus-visible {
+  outline-color: var(--ink);
+}
+
+.options-presets {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.options-presets .chip {
+  flex: 1;
+  min-height: 2.75rem;
+  font: 700 0.95rem var(--text);
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.options-presets .chip[aria-pressed='true'] {
+  color: #fff;
+  background: var(--ink);
+}
+
+@media (min-width: 721px) {
+  /* Sitio para la pestaña, sin tapar nada */
+  .practice-main {
+    padding-right: 3.4rem;
+  }
+  .player-options {
+    display: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .options-tab {
+    display: none;
+  }
+}
+
+.options {
+  width: min(28rem, 100%);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.options::backdrop {
+  background: rgba(10, 10, 10, 0.45);
+}
+
+.options[open] {
+  animation: options-in 0.28s ease-out;
+}
+
+@keyframes options-in {
+  from {
+    transform: translateX(3rem);
+    opacity: 0;
+  }
+}
+
+.options-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.25rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+
+.practice-page .options .route,
+.practice-page .options .upload {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.practice-page .options .dash-card,
+.practice-page .options .route,
+.practice-page .options .upload {
+  border-bottom-color: var(--border);
+}
+
+@media (max-width: 1120px) {
+  .player {
+    flex-wrap: wrap;
+  }
+  .player-speed {
+    flex: 1 1 12rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: none;
+  }
+  .stage > * {
+    grid-area: auto;
+  }
+  .practice-page .now-note {
+    font-size: 4rem;
+  }
+  .hand-svg {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .player {
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+  }
+  .player-transport {
+    flex: 1 1 100%;
+  }
+  .practice-page .player-play {
+    flex: 1;
+    min-width: 0;
+  }
+  .player-transport .player-word,
+  .player-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .player-speed label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .player-speed input {
+    width: 4rem;
+    min-width: 0;
+  }
+  .player-speed {
+    flex: 1 1 6rem;
+    min-width: 0;
+    gap: 0.3rem;
+    font-size: 0.88rem;
+  }
+  .practice-page .player-more .btn {
+    padding-inline: 0.8rem;
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-string.is-sounding,
+  .options[open] {
+    animation: none;
+  }
+  .hand-move,
+  .hand-press,
+  .options-tab {
+    transition: none;
+  }
+}
+
+/* Teléfono: al encender la cámara, sube junto a lo que hay que tocar. */
+@media (max-width: 720px) {
+  .stage.has-camera .voice-bar {
+    order: -1;
+  }
+  .stage.has-camera .stage-camera {
+    order: -1;
+    height: 17rem;
+    min-height: 0;
+  }
+  .stage.has-camera .camera-view-tile {
+    height: 100%;
+    min-height: 0;
+  }
+  /* El video cede sitio: las indicaciones de la cámara siempre se leen enteras. */
+  .stage.has-camera .camera-stage {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .stage.has-camera .camera-step,
+  .stage.has-camera .camera-feedback {
+    flex: none;
+  }
+  .stage.has-camera .hand-svg {
+    height: 9rem;
+    aspect-ratio: auto;
+  }
+  .practice-page .stage.has-camera .now-note {
+    font-size: 3.5rem;
+  }
+}
+
+/* ───────── Páginas del libro, en pequeño, dentro de la ruta ───────── */
+
+.pages {
+  display: grid;
+  grid-template-columns: minmax(0, min(11rem, 42%)) minmax(0, 1fr);
+  gap: 1rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.pages-sheet {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 17 / 22;
+  overflow: hidden;
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.pages-sheet.is-reading {
+  border-color: var(--mark);
+}
+
+.pages-sheet img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pages-sheet p {
+  margin: 0;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.pages-side {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.pages-place {
+  margin: 0;
+}
+
+.pages-place .route-state {
+  display: block;
+}
+
+.pages-arrows {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pages-arrows .btn {
+  flex: none;
+  width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.pages-arrows .btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pages-lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pages-lessons button {
+  min-height: 2.75rem;
+  padding: 0;
+  text-align: left;
+  font: 600 1rem var(--text);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
