@@ -6,9 +6,9 @@ function canvasToJpeg(canvas: HTMLCanvasElement): string {
 }
 
 /** Imagen (foto de una página) a JPEG reducido, para mandarla al análisis. */
-async function imageToDataUrl(blob: Blob): Promise<string> {
+async function imageToDataUrl(blob: Blob, width: number): Promise<string> {
   const bitmap = await createImageBitmap(blob)
-  const scale = Math.min(1, MAX_WIDTH / bitmap.width)
+  const scale = Math.min(1, width / bitmap.width)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
@@ -19,26 +19,40 @@ async function imageToDataUrl(blob: Blob): Promise<string> {
   return canvasToJpeg(canvas)
 }
 
-/** Página de un PDF a JPEG. pdf.js se carga solo cuando hace falta. */
-async function pdfPageToDataUrl(blob: Blob, pageNumber: number): Promise<{ image: string; pageCount: number }> {
+/** Un documento abierto: se piden sus páginas una a una, sin volver a cargarlo. */
+export interface PageSource {
+  pageCount: number
+  /** La página como JPEG en data URL, al ancho de lectura si no se pide otro. */
+  image: (page: number, width?: number) => Promise<string>
+  close: () => void
+}
+
+/** pdf.js se carga solo cuando hace falta. */
+async function openPdf(blob: Blob): Promise<PageSource> {
   const pdfjs = await import('pdfjs-dist')
   const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
   const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) })
-  const document_ = await task.promise
-  try {
-    const pageCount = document_.numPages
-    const page = await document_.getPage(Math.min(Math.max(pageNumber, 1), pageCount))
-    const base = page.getViewport({ scale: 1 })
-    const viewport = page.getViewport({ scale: Math.min(2, MAX_WIDTH / base.width) })
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(viewport.width)
-    canvas.height = Math.round(viewport.height)
-    await page.render({ canvas, viewport }).promise
-    return { image: canvasToJpeg(canvas), pageCount }
-  } finally {
-    void task.destroy()
+  const pdf = await task.promise
+  return {
+    pageCount: pdf.numPages,
+    image: async (number, width = MAX_WIDTH) => {
+      const page = await pdf.getPage(number)
+      const base = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale: width / base.width })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(viewport.width)
+      canvas.height = Math.round(viewport.height)
+      // Con la intención normal, pdf.js espera al siguiente cuadro de pantalla y se queda parado si la pestaña está oculta.
+      await page.render({ canvas, viewport, intent: 'print' }).promise
+      page.cleanup()
+      const image = canvasToJpeg(canvas)
+      // Libera la memoria ya: en un libro largo, Safari se queda sin lienzos.
+      canvas.width = canvas.height = 0
+      return image
+    },
+    close: () => void task.destroy(),
   }
 }
 
@@ -46,12 +60,7 @@ export function isPdf(blob: Blob, fileName: string): boolean {
   return blob.type === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf')
 }
 
-/** Devuelve la página pedida como imagen JPEG en data URL, y cuántas páginas tiene el archivo. */
-export async function pageAsImage(
-  blob: Blob,
-  fileName: string,
-  pageNumber: number,
-): Promise<{ image: string; pageCount: number }> {
-  if (isPdf(blob, fileName)) return pdfPageToDataUrl(blob, pageNumber)
-  return { image: await imageToDataUrl(blob), pageCount: 1 }
+export async function openPages(blob: Blob, fileName: string): Promise<PageSource> {
+  if (isPdf(blob, fileName)) return openPdf(blob)
+  return { pageCount: 1, image: (_page, width = MAX_WIDTH) => imageToDataUrl(blob, width), close: () => {} }
 }
