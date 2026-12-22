@@ -20,13 +20,40 @@ export async function downloadDocument(storagePath: string): Promise<Blob> {
   return data
 }
 
+/** Avance de una página: compases escritos y los que el lector cuenta en ella. */
+export type OnMeasures = (done: number, total: number) => void
+
+/** Sigue los eventos de `analyze-page` hasta la lectura, que llega en el último. */
+export async function followReading(response: Response, onMeasures: OnMeasures): Promise<PageReading> {
+  // Cortarse a mitad no se reintenta solo: cada intento cuesta.
+  const cut = () => new PageError('cut', 'La lectura se cortó antes de terminar la página.')
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw cut()
+    })
+    if (done) throw cut()
+    buffer += value
+    const events = buffer.split('\n\n')
+    buffer = events.pop()!
+    for (const text of events) {
+      const event = JSON.parse(text.replace(/^data: /, ''))
+      if (event.type === 'progress') onMeasures(event.done, event.total)
+      if (event.type === 'error') throw new PageError(event.code, event.message)
+      if (event.type === 'reading') return parsePageReading(event.reading)
+    }
+  }
+}
+
 /** Manda una página a la Edge Function `analyze-page`, que la lee y guarda la lectura. */
-export async function readPage(documentId: number, page: number, image: string, signal: AbortSignal): Promise<PageReading> {
+export async function readPage(documentId: number, page: number, image: string, signal: AbortSignal, onMeasures: OnMeasures): Promise<PageReading> {
   const { data, error } = await requireClient().functions.invoke('analyze-page', {
     body: { document_id: documentId, page, image },
     signal,
   })
-  if (!error) return parsePageReading(data)
+  // Una página que ya estaba leída llega directa, sin eventos.
+  if (!error) return data instanceof Response ? followReading(data, onMeasures) : parsePageReading(data)
   if (!(error instanceof FunctionsHttpError)) throw new PageError('network', 'Se perdió la conexión con el lector.')
   const response = error.context as Response
   const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null

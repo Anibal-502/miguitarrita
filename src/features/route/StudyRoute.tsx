@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { countDoubts, SONG_UNIT } from '../../core/reading'
 import type { Practice } from '../../core/types'
 import { bookName } from '../upload/documentsStore'
+import { ReadingBar } from '../upload/ReadingBar'
 import type { Books } from '../upload/useBooks'
 import { BookPages } from './BookPages'
 import { lessonSheets } from './lessonSheets'
@@ -134,15 +135,14 @@ export function StudyRoute({ practices, userPractices, books, selectedId, comple
               </span>
             </summary>
             <BookPages doc={doc} lessons={lessons} selectedId={selectedId} progress={progress} onSelect={onSelect} />
-            {lessons.length === 0 && (
+            {progress && progress.phase !== 'done' && <ReadingBar progress={progress} name={bookName(doc.file_name)} />}
+            {lessons.length === 0 && (progress === null || progress.phase === 'done') && (
               <div className="route-empty">
                 <p>{progress?.message ?? 'Está subido, pero todavía no es una lección: falta que MiGui lea la partitura.'}</p>
-                {(progress === null || progress.phase === 'done') && (
-                  <button type="button" className="btn btn-primary" disabled={books.reading} onClick={() => void books.convert(doc)}>
-                    {progress ? 'Intentar de nuevo' : (doc.page_count ?? 1) === 1 ? 'Convertir para tocar' : `Convertir sus ${doc.page_count} páginas`}
-                    <span className="sr-only">: {bookName(doc.file_name)}</span>
-                  </button>
-                )}
+                <button type="button" className="btn btn-primary" disabled={books.reading} onClick={() => void books.convert(doc)}>
+                  {progress ? 'Intentar de nuevo' : (doc.page_count ?? 1) === 1 ? 'Convertir para tocar' : `Convertir sus ${doc.page_count} páginas`}
+                  <span className="sr-only">: {bookName(doc.file_name)}</span>
+                </button>
               </div>
             )}
             <LessonPager practices={lessons} book={bookName(doc.file_name)} selectedId={selectedId} completed={completed} onSelect={onSelect} />

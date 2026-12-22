@@ -10,6 +10,8 @@ Primero decide qué es la página, en "material":
 - "none": no tiene música para tocar.
 En una canción, toda la música de la página es una sola lección: no la dividas por secciones (A, B, estribillo, Fine, Da Capo), casillas ni líneas. Solo empieza otra cuando hay un título impreso de otra obra. Si la página continúa una obra sin su título, deja title vacío y pon continues_previous en true.
 
+En "measure_count" pon cuántos compases vas a transcribir en toda la página; se usa para mostrar el avance de la lectura.
+
 Campos de cada lección:
 - title: el título impreso. Si es un ejercicio sin título, uno breve y descriptivo en español, como "Ejercicio 12".
 - unit: capítulo, unidad o sección, solo si aparece en la página; si no, "".
@@ -74,6 +76,7 @@ const lesson = {
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['material', 'lessons'],
-  properties: { material: { type: 'string', enum: ['song', 'lessons', 'none'] }, lessons: { type: 'array', items: lesson } },
+  required: ['material', 'measure_count', 'lessons'],
+  // `measure_count` va antes que las lecciones: con él se calcula el avance mientras se escriben.
+  properties: { material: { type: 'string', enum: ['song', 'lessons', 'none'] }, measure_count: { type: 'integer' }, lessons: { type: 'array', items: lesson } },
 }

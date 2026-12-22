@@ -15,6 +15,8 @@ const STOPS = new Set(['not_configured', 'daily_limit', 'session', 'document'])
 /** Fallos pasajeros: se vuelve a intentar, esperando cada vez más. Los demás no, porque cada intento cuesta. */
 const RETRIES = new Set(['busy', 'network'])
 const MAX_RETRIES = 3
+/** Si se pierde la conexión, la lectura pudo haberse cobrado: un solo intento más. */
+const MAX_NETWORK_RETRIES = 1
 /** Tantas páginas seguidas sin poder leerse no son mala suerte: mejor parar que gastar el libro entero. */
 const MAX_FAILURES_IN_A_ROW = 5
 
@@ -54,7 +56,9 @@ export async function readPages(options: ReadPagesOptions): Promise<ReadPagesRes
     try {
       return await readPage(page, signal)
     } catch (error) {
-      if (signal.aborted || paused.aborted || retry >= MAX_RETRIES || !RETRIES.has(toPageError(error).code)) throw error
+      const { code } = toPageError(error)
+      const most = code === 'network' ? MAX_NETWORK_RETRIES : MAX_RETRIES
+      if (signal.aborted || paused.aborted || retry >= most || !RETRIES.has(code)) throw error
       await new Promise((resolve) => setTimeout(resolve, retryDelay * 2 ** retry))
       return attempt(page, retry + 1)
     }

@@ -31,7 +31,18 @@ const limit = (name: string, fallback: number) => {
   return Number.isInteger(value) && value >= 0 ? value : fallback
 }
 
-async function readPage(client: Anthropic, data: string, page: number) {
+type Send = (event: Record<string, unknown>) => void
+
+/** Compases escritos hasta ahora en el JSON a medias: en cada lista `measures`, un texto por compás. */
+function countMeasures(json: string): number {
+  let count = 0
+  for (const [, list] of json.matchAll(/"measures"\s*:\s*\[([^\]]*)/g)) count += (list.match(/"[^"]*"/g) ?? []).length
+  return count
+}
+
+async function readPage(client: Anthropic, data: string, page: number, signal: AbortSignal, send: Send) {
+  const started = Date.now()
+  let firstText = 0
   const stream = client.beta.messages.stream(
     {
       model: MODEL,
@@ -51,17 +62,32 @@ async function readPage(client: Anthropic, data: string, page: number) {
         },
       ],
     },
-    { signal: AbortSignal.timeout(TIMEOUT_MS), maxRetries: 1 },
+    { signal, maxRetries: 1 },
   )
+  let sent = -1
+  stream.on('text', (_delta, snapshot) => {
+    firstText ||= Date.now() - started
+    const total = Number(/"measure_count"\s*:\s*(\d+)\s*,/.exec(snapshot)?.[1] ?? 0)
+    const done = countMeasures(snapshot)
+    if (total === 0 || done === sent) return
+    sent = done
+    send({ type: 'progress', done, total })
+  })
   const message = await stream.finalMessage()
+  // Solo medidas, para saber cuánto tarda y cuánto cuesta leer.
+  console.log('page read', JSON.stringify({ ms: Date.now() - started, firstText, tokens: message.usage.output_tokens, measures: sent, stop: message.stop_reason }))
   if (message.stop_reason !== 'end_turn') return { stopped: message.stop_reason as string }
   const answer = message.content.findLast((block) => block.type === 'text')
   return { reading: JSON.parse(answer?.text ?? '') as { lessons: unknown[] } }
 }
 
 Deno.serve(async (request) => {
+  const signal = AbortSignal.timeout(TIMEOUT_MS)
   if (request.method === 'OPTIONS') return new Response(null, { headers: CORS })
   if (request.method !== 'POST') return fail(405, 'method', 'Usa POST.')
+
+  // Se recibe la imagen entera antes de contestar nada: si no, la respuesta podría no llegar.
+  const body = await request.json().catch(() => null)
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
   if (!apiKey) return fail(503, 'not_configured', 'La lectura de libros todavía no está activada en este proyecto.')
@@ -76,7 +102,6 @@ Deno.serve(async (request) => {
   const { data: auth } = await mine.auth.getUser(authorization.replace(/^Bearer /i, ''))
   if (!auth.user) return fail(401, 'session', 'Tu sesión no es válida. Recarga la página.')
 
-  const body = await request.json().catch(() => null)
   const { document_id: documentId, page, image } = body ?? {}
   const data = typeof image === 'string' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(image)?.[1] : undefined
   if (!Number.isInteger(documentId) || !Number.isInteger(page) || page < 1 || page > 2000 || !data) {
@@ -107,28 +132,57 @@ Deno.serve(async (request) => {
   }
   if (!allowed) return fail(429, 'daily_limit', 'Se alcanzó el máximo de páginas por hoy. Mañana puedes seguir donde quedaste.')
 
-  try {
-    const result = await readPage(new Anthropic({ apiKey }), data, page)
-    if (!result.reading) {
-      console.error('stop_reason', result.stopped)
-      if (result.stopped === 'refusal') return fail(422, 'refused', 'El modelo no quiso leer esta página.')
-      return fail(502, 'incomplete', 'La lectura de esta página quedó incompleta.')
+  /** Lee y guarda. Lo que devuelve es el último mensaje: la lectura o por qué no se pudo. */
+  async function finish(send: Send): Promise<Record<string, unknown>> {
+    const failed = (code: string, message: string) => ({ type: 'error', code, message })
+    const timeout = failed('timeout', 'Esta página tiene mucha música y no terminó de leerse a tiempo.')
+    try {
+      const result = await Promise.race([
+        readPage(new Anthropic({ apiKey }), data!, page, signal, send),
+        new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+      ])
+      if (!result.reading) {
+        console.error('stop_reason', result.stopped)
+        if (result.stopped === 'refusal') return failed('refused', 'El modelo no quiso leer esta página.')
+        return failed('incomplete', 'La lectura de esta página quedó incompleta.')
+      }
+      const { error } = await mine
+        .from('book_pages')
+        .upsert({ document_id: documentId, page, reading: result.reading }, { onConflict: 'document_id,page' })
+      if (error) throw error
+      return { type: 'reading', reading: result.reading }
+    } catch (error) {
+      // Al registro va el tipo de fallo, nunca el contenido de la página.
+      console.error('analyze-page', error instanceof Error ? `${error.name}: ${error.message}` : error)
+      if (signal.aborted || error instanceof Anthropic.APIConnectionTimeoutError) return timeout
+      if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+        return failed('not_configured', 'La clave de lectura de este proyecto no es válida.')
+      }
+      if (error instanceof Anthropic.RateLimitError) return failed('busy', 'El lector está ocupado.')
+      return failed('server', 'No se pudo leer esta página.')
     }
-    const { error } = await mine
-      .from('book_pages')
-      .upsert({ document_id: documentId, page, reading: result.reading }, { onConflict: 'document_id,page' })
-    if (error) throw error
-    return reply(200, result.reading)
-  } catch (error) {
-    // Al registro va el tipo de fallo, nunca el contenido de la página.
-    console.error('analyze-page', error instanceof Error ? `${error.name}: ${error.message}` : error)
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      return fail(503, 'not_configured', 'La clave de lectura de este proyecto no es válida.')
-    }
-    if (error instanceof Anthropic.RateLimitError) return fail(503, 'busy', 'El lector está ocupado.')
-    if (error instanceof Anthropic.APIConnectionTimeoutError || error instanceof Anthropic.APIUserAbortError) {
-      return fail(504, 'timeout', 'Esta página tardó demasiado en leerse.')
-    }
-    return fail(502, 'server', 'No se pudo leer esta página.')
   }
+
+  // Se responde enseguida y se va contando el avance: un mensaje JSON por evento.
+  const encoder = new TextEncoder()
+  let open = true
+  const events = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const send: Send = (event) => {
+        if (open) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+      }
+      send({ type: 'start' })
+      const work = finish(send).then((last) => {
+        send(last)
+        if (open) controller.close()
+        open = false
+      })
+      // Si la persona cierra la página, la lectura termina y queda guardada: ya está pagada.
+      ;(globalThis as { EdgeRuntime?: { waitUntil(work: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work)
+    },
+    cancel() {
+      open = false
+    },
+  })
+  return new Response(events, { headers: { ...CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } })
 })
