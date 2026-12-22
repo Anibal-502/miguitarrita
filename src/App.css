@@ -101,9 +101,97 @@
   accent-color: var(--accent);
 }
 
-.route-subtitle {
-  margin-top: 1rem;
-  font-size: 0.95rem;
+.route-book {
+  margin: 0.75rem 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.route summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.route summary::-webkit-details-marker {
+  display: none;
+}
+
+.route summary::after {
+  content: '';
+  grid-area: 1 / 2 / span 2;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.4rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.route details[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.route summary > span {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+
+.route-now {
+  display: grid;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--mark, #c8102e);
+  background: #fff;
+}
+
+.route-now span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.route-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.route-empty p {
+  margin: 0;
+}
+
+/* Estudios de a pocos, con flechas para pasar de grupo. */
+.lessons-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lessons-head[hidden] {
+  display: none;
+}
+
+.lessons-place {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.lessons-place select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background: #fff;
+  border: 1.5px solid currentColor;
+  border-radius: 0.7rem;
 }
 
 .route-list {

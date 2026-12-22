@@ -1,22 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type DetectedNote, toPracticeEvents } from './core/detected'
 import { describeEvent, shortDescribeEvent } from './core/music'
+import { countDoubts } from './core/reading'
 import { eventSeconds } from './core/schedule'
 import type { Practice, TimedEvent } from './core/types'
 import { PRACTICES } from './data/practices'
 import { type AnnouncePolicy, useAnnouncer } from './features/a11y/useAnnouncer'
 import { guitarSynth } from './features/audio/guitarSynth'
+import { visibleFrets } from './features/fretboard/camera'
 import { Fretboard } from './features/fretboard/Fretboard'
-import { Controls } from './features/practice/Controls'
+import { PlaybackOptions, PlayerBar, VoiceBar } from './features/practice/Controls'
 import { NowPanel } from './features/practice/NowPanel'
+import { OptionsPanel } from './features/practice/OptionsPanel'
 import { usePracticePlayer } from './features/practice/usePracticePlayer'
-import { loadUserPractices, saveUserPractice } from './features/practice/userPractices'
+import { type LessonChange, type LessonEdit, loadUserPractices, mergeLessons, saveReviewedLesson } from './features/practice/userPractices'
 import { loadCompleted, type ProgressBackend, saveCompletion } from './features/progress/progressStore'
 import { StudyRoute } from './features/route/StudyRoute'
 import { ReviewPanel } from './features/review/ReviewPanel'
-import { DocumentUpload, type PendingReview } from './features/upload/DocumentUpload'
+import { DocumentUpload } from './features/upload/DocumentUpload'
+import { openBook } from './features/upload/bookFiles'
+import { useBooks } from './features/upload/useBooks'
 import { CameraControls, CameraView, useCameraCoach } from './features/camera/CameraCoach'
-import { setDocumentStatus } from './features/analysis/analysisApi'
+import { updateDocument } from './features/analysis/analysisApi'
 import { Score } from './features/score/Score'
 import { Landing } from './features/landing/Landing'
 import './App.css'
@@ -35,13 +39,15 @@ const SYNC_TEXT: Record<SyncState, string> = {
 type View = 'inicio' | 'practica'
 const PRACTICE_HASH = '#practica'
 /** Anclas que viven dentro de la práctica: no deben devolver a la portada. */
-const PRACTICE_HASHES = [PRACTICE_HASH, '#opciones']
+const BOOKS_HASH = '#libros'
+const PRACTICE_HASHES = [PRACTICE_HASH, BOOKS_HASH, '#opciones']
 const viewFromHash = (): View =>
   typeof window !== 'undefined' && PRACTICE_HASHES.includes(window.location.hash) ? 'practica' : 'inicio'
 
 const percent = (speed: number) => `${Math.round(speed * 100)} por ciento`
 function App() {
   const [view, setView] = useState<View>(viewFromHash)
+  const [uploadedId, setUploadedId] = useState<number>()
 
   useEffect(() => {
     const onHash = () => setView(viewFromHash())
@@ -54,21 +60,24 @@ function App() {
   }, [view])
 
   if (view === 'inicio') {
-    const openPractice = () => {
-      window.location.hash = PRACTICE_HASH
+    const open = (hash: string) => () => {
+      window.location.hash = hash
       window.scrollTo(0, 0)
     }
-    return <Landing onStart={openPractice} onUploaded={openPractice} />
+    return <Landing onStart={open(PRACTICE_HASH)} onUploaded={(id) => {
+      setUploadedId(id)
+      open(BOOKS_HASH)()
+    }} />
   }
-  return <PracticeApp />
+  return <PracticeApp uploadedId={uploadedId} />
 }
 
-function PracticeApp() {
+function PracticeApp({ uploadedId }: { uploadedId?: number }) {
   const [selectedId, setSelectedId] = useState(PRACTICES[0].id)
   const [userPractices, setUserPractices] = useState<Practice[]>([])
   const allPractices = [...PRACTICES, ...userPractices]
   const practice = allPractices.find((p) => p.id === selectedId) ?? PRACTICES[0]
-  const [review, setReview] = useState<PendingReview | null>(null)
+  const [reviewing, setReviewing] = useState(false)
   const [savingReview, setSavingReview] = useState(false)
   const [reviewError, setReviewError] = useState<string>()
   const [completed, setCompleted] = useState<ReadonlySet<string>>(new Set())
@@ -76,12 +85,19 @@ function PracticeApp() {
   const [policy, setPolicy] = useState<AnnouncePolicy>('guided')
   const [voice, setVoice] = useState(false)
   const { message, announce, announceAndWait } = useAnnouncer(voice)
+  const options = useRef<HTMLDialogElement>(null)
   const practiceHeadingRef = useRef<HTMLHeadingElement>(null)
 
-  // Al llegar desde la portada, el foco va al título de la práctica.
+  // Al llegar desde la portada, el foco va al título de la práctica; si se acaba de subir un libro, a los libros.
   useEffect(() => {
-    practiceHeadingRef.current?.focus()
+    if (window.location.hash === BOOKS_HASH) {
+      options.current?.showModal()
+      options.current?.querySelector<HTMLElement>('#upload-title')?.focus()
+    } else practiceHeadingRef.current?.focus()
   }, [])
+
+  const onLessons = useCallback((change: LessonChange) => setUserPractices((previous) => mergeLessons(previous, change)), [])
+  const books = useBooks(onLessons, uploadedId)
 
   useEffect(() => {
     loadCompleted()
@@ -90,10 +106,11 @@ function PracticeApp() {
         setSync(backend)
       })
       .catch(() => setSync('error'))
+    // Se mezclan por si una lectura ya empezó a traer lecciones.
     loadUserPractices()
-      .then(setUserPractices)
-      .catch(() => setUserPractices([]))
-  }, [])
+      .then((saved) => onLessons({ saved, removed: [] }))
+      .catch(() => {})
+  }, [onLessons])
 
   const handleComplete = useCallback(
     (speed: number) => {
@@ -112,8 +129,9 @@ function PracticeApp() {
   const waitForCorrectRef = useRef<(index: number) => Promise<void>>(() => Promise.resolve())
   const leadIn = useCallback(
     (event: TimedEvent) => {
-      const speak = policy === 'guided' ? announceAndWait(shortDescribeEvent(event)) : undefined
-      const needCamera = trackModeRef.current === 'practice' && cameraActive.current
+      // Lo ligado ya está sonando: hablar encima lo cortaría.
+      const speak = policy === 'guided' && !event.tied ? announceAndWait(shortDescribeEvent(event)) : undefined
+      const needCamera = trackModeRef.current === 'practice' && cameraActive.current && !event.rest && !event.tied
       if (!speak && !needCamera) return undefined
       return (async () => {
         if (speak) await speak
@@ -166,7 +184,7 @@ function PracticeApp() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement
-      if (target.closest('input, select, textarea, [contenteditable="true"]')) return
+      if (target.closest('input, select, textarea, dialog, [contenteditable="true"]')) return
       if (event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === ' ' && !target.closest('button')) {
         event.preventDefault()
@@ -234,29 +252,31 @@ function PracticeApp() {
   }, [trackMode, waitForCorrect])
 
   function selectPractice(id: string) {
+    options.current?.close()
     transport.pause()
+    setReviewing(false)
     setSelectedId(id)
     const chosen = allPractices.find((p) => p.id === id)
-    if (chosen) announce(`${chosen.title}. ${chosen.goal} Pulsa Espacio para empezar.`)
+    if (!chosen) return
+    const doubts = countDoubts(chosen.events)
+    const notice = doubts > 0 ? ` Tiene ${doubts === 1 ? 'una lectura dudosa' : `${doubts} lecturas dudosas`}.` : ''
+    announce(`${chosen.title}. ${chosen.goal}${notice} Pulsa Espacio para empezar.`)
   }
 
-  function openReview(pending: PendingReview) {
-    transport.pause()
-    setReviewError(undefined)
-    setReview(pending)
-  }
-
-  async function saveReview(title: string, notes: DetectedNote[]) {
-    if (!review) return
+  async function saveReview(edit: LessonEdit) {
     setSavingReview(true)
     setReviewError(undefined)
     try {
-      const saved = await saveUserPractice(title, toPracticeEvents(notes), review.documentId)
-      await setDocumentStatus(review.documentId, 'ready')
-      setUserPractices((previous) => [...previous, saved])
-      setSelectedId(saved.id)
-      setReview(null)
-      announce(`Práctica “${saved.title}” guardada en tu ruta. Pulsa Espacio para empezar.`)
+      const saved = await saveReviewedLesson(practice.id, edit)
+      const change = { saved: [saved], removed: [] }
+      onLessons(change)
+      setReviewing(false)
+      const doc = books.documents.find((d) => d.id === saved.material?.documentId)
+      const lessons = mergeLessons(userPractices, change).filter((p) => p.material?.documentId === doc?.id)
+      if (doc && doc.readPages.length === doc.page_count && lessons.every((p) => p.material?.reviewed)) {
+        await updateDocument(doc.id, { status: 'ready' })
+      }
+      announce(`Revisión de “${saved.title}” guardada. Pulsa Espacio para practicar.`)
     } catch (error) {
       setReviewError(error instanceof Error ? `No se pudo guardar: ${error.message}` : 'No se pudo guardar.')
     } finally {
@@ -264,13 +284,35 @@ function PracticeApp() {
     }
   }
 
+  /** La página del libro donde empieza la lección, para compararla con lo leído. */
+  async function loadOriginalPage(): Promise<string> {
+    const material = practice.material
+    const doc = books.documents.find((d) => d.id === material?.documentId)
+    if (!material || !doc) throw new Error('Documento no encontrado')
+    const book = openBook(doc)
+    try {
+      return await (await book.source).image(material.page)
+    } finally {
+      book.release()
+    }
+  }
+
   const camera = useCameraCoach({ expected: current, onFeedback: handleCameraFeedback, onActiveChange: handleCameraActive })
+  // Desde el panel, encender la cámara lo cierra para dejar ver la calibración.
+  const cameraFromPanel = {
+    ...camera,
+    start: () => {
+      options.current?.close()
+      return camera.start()
+    },
+  }
   const position = Math.min(index + 1, events.length)
+  const doubts = countDoubts(practice.events)
 
   return (
     <div className="practice-page">
       <a className="skip-link" href="#opciones">
-        Saltar a las opciones de práctica
+        Saltar a los controles de práctica
       </a>
       <header className="practice-bar">
         <a href="#inicio" className="practice-wordmark">
@@ -292,97 +334,135 @@ function PracticeApp() {
         </p>
       </header>
 
-      <div className="practice-grid">
-        <main id="practica" className="practice-main" tabIndex={-1}>
-          {review && (
-            <ReviewPanel
-              key={`${review.documentId}-${review.page}`}
-              fileName={review.fileName}
-              page={review.page}
-              result={review.result}
-              saving={savingReview}
-              error={reviewError}
-              onSave={(title, notes) => void saveReview(title, notes)}
-              onCancel={() => setReview(null)}
+      <main id="practica" className="practice-main" tabIndex={-1}>
+        {practice.material && !reviewing && (doubts > 0 || !practice.material.reviewed) && (
+          <aside className="reading-notice" aria-label="Estado de la lectura">
+            <p>
+              {practice.material.reviewed ? 'Lección revisada por ti' : 'Lectura automática sin revisar'}
+              {doubts > 0 && `, con ${doubts === 1 ? 'una parte dudosa marcada' : `${doubts} partes dudosas marcadas`} con «?»`}.
+            </p>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                transport.pause()
+                setReviewError(undefined)
+                setReviewing(true)
+              }}
+            >
+              Revisar
+            </button>
+          </aside>
+        )}
+
+        {reviewing && practice.material && (
+          <ReviewPanel
+            key={practice.id}
+            practice={practice}
+            saving={savingReview}
+            error={reviewError}
+            loadPage={loadOriginalPage}
+            onSave={(edit) => void saveReview(edit)}
+            onCancel={() => setReviewing(false)}
+          />
+        )}
+
+        {camera.error && (
+          <p className="camera-error stage-error" role="alert">
+            {camera.error}
+          </p>
+        )}
+
+        <section className={`stage${camera.active ? ' has-camera' : ''}`} aria-label="Escenario de práctica">
+          <div className="stage-now">
+            <NowPanel current={current} next={next} total={events.length} status={status} pulseKey={status === 'idle' ? -1 : index} />
+          </div>
+          <VoiceBar policy={policy} voice={voice} onPolicy={setPolicy} onVoice={setVoice} />
+          <div className="stage-camera">
+            <CameraView camera={camera} />
+          </div>
+        </section>
+
+        <div className="music">
+          <div className="stage-neck">
+            <Fretboard
+              current={current}
+              upcoming={events.slice(index + 1, index + 3)}
+              frets={visibleFrets(events)}
+              pulseKey={status === 'idle' ? -1 : index}
+              noteSeconds={eventSeconds(current, practice.tempo, speed)}
             />
-          )}
-
-          <section className="stage" aria-label="Escenario de práctica">
-            <div className="stage-now">
-              <NowPanel current={current} next={next} total={events.length} status={status} />
-            </div>
-            <div className="stage-camera">
-              <CameraView camera={camera} />
-            </div>
-            <div className="stage-neck">
-              <Fretboard
-                current={current}
-                upcoming={events.slice(index + 1, index + 3)}
-                pulseKey={status === 'idle' ? -1 : index}
-                noteSeconds={eventSeconds(current, practice.tempo, speed)}
-              />
-              <progress className="stage-progress" max={events.length} value={position} aria-label="Progreso de la práctica" />
-            </div>
-          </section>
-
+            <progress className="stage-progress" max={events.length} value={position} aria-label="Progreso de la práctica" />
+          </div>
           <section className="sheet" aria-labelledby="sheet-title">
             <div className="sheet-head">
               <h2 id="sheet-title">Partitura y tablatura</h2>
               <p>{practice.goal}</p>
             </div>
-            <Score events={events} currentIndex={index} onSelect={(i) => run(() => transport.goTo(i), noteMessage)} />
+            <Score events={events} meter={practice.meter} fifths={practice.fifths} currentIndex={index} onSelect={(i) => run(() => transport.goTo(i), noteMessage)} />
             <p className="sheet-source">{practice.source}</p>
           </section>
-        </main>
+        </div>
+      </main>
 
-        <aside id="opciones" className="dashboard" aria-label="Opciones de práctica" tabIndex={-1}>
-          <Controls
-            status={status}
-            speed={speed}
-            policy={policy}
-            voice={voice}
-            onToggle={toggle}
-            onRestart={restart}
-            onStep={step}
-            onRepeatNote={repeatNote}
-            onSpeed={(value) => transport.setSpeed(value)}
-            onPolicy={setPolicy}
-            onVoice={setVoice}
-          />
-          <CameraControls camera={camera}>
-            <fieldset className="track-mode">
-              <legend>Con la cámara activa</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="track-mode"
-                  checked={trackMode === 'practice'}
-                  onChange={() => setTrackMode('practice')}
-                />
-                Práctica: espera a que pongas bien el dedo
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="track-mode"
-                  checked={trackMode === 'concert'}
-                  onChange={() => setTrackMode('concert')}
-                />
-                Concierto: sigue de corrido
-              </label>
-            </fieldset>
-          </CameraControls>
-          <StudyRoute
-            practices={PRACTICES}
-            userPractices={userPractices}
-            selectedId={practice.id}
-            completed={completed}
-            onSelect={selectPractice}
-          />
-          <DocumentUpload onAnalyzed={openReview} />
-          <p className="dashboard-sync">{SYNC_TEXT[sync]}</p>
-        </aside>
-      </div>
+      <PlayerBar
+        status={status}
+        speed={speed}
+        cameraActive={camera.active}
+        onToggle={toggle}
+        onStep={step}
+        onRepeatNote={repeatNote}
+        onSpeed={(value) => transport.setSpeed(value)}
+        onCamera={() => (camera.active ? camera.stop() : void camera.start())}
+        onOptions={() => options.current?.showModal()}
+      />
+
+      <button type="button" className="options-tab" onClick={() => options.current?.showModal()} aria-haspopup="dialog">
+        Más funciones
+      </button>
+      <OptionsPanel panel={options}>
+        <PlaybackOptions
+          speed={speed}
+          onSpeed={(value) => transport.setSpeed(value)}
+          onRestart={() => {
+            options.current?.close()
+            restart()
+          }}
+        />
+        <DocumentUpload practices={userPractices} books={books} onOpen={selectPractice} />
+        <StudyRoute
+          practices={PRACTICES}
+          userPractices={userPractices}
+          books={books}
+          selectedId={practice.id}
+          completed={completed}
+          onSelect={selectPractice}
+        />
+        <CameraControls camera={cameraFromPanel}>
+          <fieldset className="track-mode">
+            <legend>Con la cámara activa</legend>
+            <label>
+              <input
+                type="radio"
+                name="track-mode"
+                checked={trackMode === 'practice'}
+                onChange={() => setTrackMode('practice')}
+              />
+              Práctica: espera a que pongas bien el dedo
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="track-mode"
+                checked={trackMode === 'concert'}
+                onChange={() => setTrackMode('concert')}
+              />
+              Concierto: sigue de corrido
+            </label>
+          </fieldset>
+        </CameraControls>
+        <p className="dashboard-sync">{SYNC_TEXT[sync]}</p>
+      </OptionsPanel>
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {message}
