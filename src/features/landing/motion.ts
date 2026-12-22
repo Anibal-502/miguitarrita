@@ -106,3 +106,37 @@ export function useSectionTone(root: RefObject<HTMLElement | null>) {
     return () => observer.disconnect()
   }, [root])
 }
+
+/**
+ * Escribe en --mx y --my (de -1 a 1) dónde está el puntero dentro del elemento,
+ * para dar profundidad con CSS. Solo con ratón y si se permite el movimiento.
+ */
+export function usePointerDepth(target: RefObject<HTMLElement | null>) {
+  const reduced = useReducedMotion()
+  useEffect(() => {
+    const element = target.current
+    if (!element || reduced || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    let frame = 0
+    const set = (x: number, y: number) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        element.style.setProperty('--mx', x.toFixed(3))
+        element.style.setProperty('--my', y.toFixed(3))
+      })
+    }
+    const move = (event: PointerEvent) => {
+      const box = element.getBoundingClientRect()
+      set(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1)
+    }
+    const leave = () => set(0, 0)
+    element.addEventListener('pointermove', move)
+    element.addEventListener('pointerleave', leave)
+    return () => {
+      cancelAnimationFrame(frame)
+      element.removeEventListener('pointermove', move)
+      element.removeEventListener('pointerleave', leave)
+      element.style.removeProperty('--mx')
+      element.style.removeProperty('--my')
+    }
+  }, [reduced, target])
+}
